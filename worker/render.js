@@ -282,9 +282,8 @@ dialog.note::backdrop{background:rgba(16,24,26,.55);backdrop-filter:blur(5px)}
 `;
 // Картинки оформления лежат в public/assets: на воркере их отдаёт статика, на Pages их копирует сборка.
 const css = () => CSS.replaceAll("{{B}}", B);
-// У раздела «Мозг и психика» пока нет своей эмблемы — берём научную.
-const EMBLEM = { neuro: "science" };
-const em = (key) => `${B}/assets/${EMBLEM[key] || key}.webp`;
+// Эмблема раздела: public/assets/<ключ раздела>.webp (240×240).
+const em = (key) => `${B}/assets/${key}.webp`;
 // Психоделические волны-разделители (цвета из иллюстраций ChatGPT).
 const WAVES = `<div class="fade" aria-hidden="true"></div>`;
 
