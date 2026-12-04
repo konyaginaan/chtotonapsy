@@ -5,7 +5,7 @@
  *   - POST /api/draft — задача по расписанию на маке присылает готовый выпуск,
  *     бот пересылает пост владельцу в личку с кнопками;
  *   - POST /webhook — нажатие «Опубликовать»/«Отклонить» (только от владельца);
- *   - cron — по пятницам после 17:00 и по субботам после 10:00 (Кипр)
+ *   - cron — ежечасно: напоминания (пт после 17:00, сб после 10:00 по Кипру) и посты на таймере
  *     напоминает включить мак, если выпуска этой недели ещё нет.
  *
  * Бот общий с каналом @vokruhkipra (@vokrugkipra_bot). Вебхук подписан только
@@ -67,6 +67,7 @@ export default {
 
   async scheduled(event, env, ctx) {
     ctx.waitUntil(remind(env));
+    ctx.waitUntil(publishDue(env));
   },
 };
 
@@ -443,59 +444,96 @@ async function setup(env, url) {
 // ---------- Отдельные посты (не выпуски обзора) ----------
 // Черновик хранится в meta под ключом post:<slug>; публикует только владелица кнопкой в боте.
 
+// Время по Кипру для подписей: «сб 5 декабря, 13:00».
+const whenCy = (iso) => new Intl.DateTimeFormat("ru-RU", { timeZone: TZ, weekday: "short", day: "numeric", month: "long",
+  hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+
+// Отдельный пост. Необязательное поле at (ISO) — таймер: кнопка владелицы ставит пост в очередь,
+// воркер выпускает его ежечасным cron, как только наступит время. Без её кнопки в канал ничего не уходит.
 async function postSingle(request, env) {
   if (!authorized(request, env)) return json({ error: "unauthorized" }, 401);
   const d = await request.json();
   if (!/^[a-z0-9-]{1,40}$/.test(d.slug || "") || typeof d.text !== "string" || !d.text.trim() || d.text.length > 4000)
     return json({ error: "invalid: slug [a-z0-9-], text до 4000 знаков" }, 400);
+  const at = d.at ? new Date(d.at) : null;
+  if (at && (isNaN(at) || at < Date.now())) return json({ error: "invalid: at — время в будущем, ISO" }, 400);
   const key = `post:${d.slug}`;
   const old = await env.DB.prepare("SELECT value FROM meta WHERE key = ?").bind(key).first();
   const prev = old ? JSON.parse(old.value) : null;
   if (prev && prev.status === "published") return json({ error: "already_published" }, 409);
   if (prev && prev.draft_msg_id)
     await tg(env, "editMessageReplyMarkup", { chat_id: env.OWNER_ID, message_id: prev.draft_msg_id, reply_markup: { inline_keyboard: [] } });
-  await tg(env, "sendMessage", { chat_id: env.OWNER_ID, text: "📝 Черновик поста для канала. Ниже текст как он будет выглядеть:" });
+  await tg(env, "sendMessage", { chat_id: env.OWNER_ID, text: at
+    ? `📝 Черновик поста для канала с таймером: ${whenCy(at)} (Кипр). Ниже текст как он будет выглядеть:`
+    : "📝 Черновик поста для канала. Ниже текст как он будет выглядеть:" });
   const sent = await tg(env, "sendMessage", {
     chat_id: env.OWNER_ID, text: d.text, parse_mode: "HTML", link_preview_options: { is_disabled: true },
-    reply_markup: { inline_keyboard: [[{ text: "✅ Опубликовать", callback_data: `ppub:${d.slug}` },
+    reply_markup: { inline_keyboard: [[{ text: at ? `⏰ Поставить на ${whenCy(at)}` : "✅ Опубликовать", callback_data: `ppub:${d.slug}` },
                                       { text: "✖️ Отклонить", callback_data: `prej:${d.slug}` }]] },
   });
   if (!sent.ok) return json({ error: "telegram", details: sent.description }, 502);
-  const v = { text: d.text, status: "draft", draft_msg_id: sent.result.message_id };
+  const v = { text: d.text, status: "draft", draft_msg_id: sent.result.message_id, ...(at ? { at: at.toISOString() } : {}) };
   await env.DB.prepare("INSERT INTO meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2")
     .bind(key, JSON.stringify(v)).run();
   return json({ ok: true, draft_msg_id: v.draft_msg_id });
+}
+
+// Отправка в канал с защитой от двойной публикации: строка меняется, только если не менялась с момента чтения.
+async function sendSingle(env, key, rowValue) {
+  const v = JSON.parse(rowValue);
+  const locked = { ...v, status: "published" };
+  const lock = await env.DB.prepare("UPDATE meta SET value = ?2 WHERE key = ?1 AND value = ?3")
+    .bind(key, JSON.stringify(locked), rowValue).run();
+  if (!lock.meta.changes) return { busy: true };
+  const sent = await tg(env, "sendMessage", { chat_id: env.CHANNEL, text: v.text, parse_mode: "HTML",
+    link_preview_options: { is_disabled: true } });
+  if (!sent.ok) {
+    await env.DB.prepare("UPDATE meta SET value = ?2 WHERE key = ?1").bind(key, rowValue).run();
+    await tg(env, "sendMessage", { chat_id: env.OWNER_ID, text: `Не получилось опубликовать: ${sent.description}` });
+    return { error: sent.description };
+  }
+  await env.DB.prepare("UPDATE meta SET value = ?2 WHERE key = ?1")
+    .bind(key, JSON.stringify({ ...locked, channel_msg_id: sent.result.message_id })).run();
+  await tg(env, "sendMessage", { chat_id: env.OWNER_ID,
+    text: `✅ Опубликовано: https://t.me/${env.CHANNEL.replace(/^@/, "")}/${sent.result.message_id}`, link_preview_options: { is_disabled: true } });
+  return { ok: true };
+}
+
+// Ежечасно: выпустить посты, поставленные владелицей на таймер, время которых наступило.
+async function publishDue(env, now = new Date()) {
+  const { results } = await env.DB.prepare("SELECT key, value FROM meta WHERE key LIKE 'post:%' AND value LIKE '%\"scheduled\"%'").all();
+  for (const r of results) {
+    const v = JSON.parse(r.value);
+    if (v.status === "scheduled" && v.at && new Date(v.at) <= now) await sendSingle(env, r.key, r.value);
+  }
 }
 
 async function singleCallback(env, cq, action, slug, answer) {
   const key = `post:${slug}`;
   const row = await env.DB.prepare("SELECT value FROM meta WHERE key = ?").bind(key).first();
   const msg = cq.message;
-  const drop = () => msg && tg(env, "editMessageReplyMarkup",
-    { chat_id: env.OWNER_ID, message_id: msg.message_id, reply_markup: { inline_keyboard: [] } });
+  const setKb = (kb) => msg && tg(env, "editMessageReplyMarkup",
+    { chat_id: env.OWNER_ID, message_id: msg.message_id, reply_markup: { inline_keyboard: kb } });
+  const drop = () => setKb([]);
   const v = row ? JSON.parse(row.value) : null;
   if (!v || (msg && v.draft_msg_id !== msg.message_id)) { await answer("Этот черновик устарел"); await drop(); return new Response("ok"); }
-  if (v.status !== "draft") { await answer("Уже обработан"); await drop(); return new Response("ok"); }
+  if (v.status !== "draft" && !(v.status === "scheduled" && action === "prej")) { await answer("Уже обработан"); await drop(); return new Response("ok"); }
   const save = (nv) => env.DB.prepare("UPDATE meta SET value = ?2 WHERE key = ?1 AND value = ?3")
     .bind(key, JSON.stringify(nv), row.value).run();
   if (action === "prej") {
-    await save({ ...v, status: "rejected" }); await answer("Отклонено"); await drop(); return new Response("ok");
+    await save({ ...v, status: "rejected" }); await drop();
+    await answer(v.status === "scheduled" ? "Таймер снят, пост не выйдет" : "Отклонено"); return new Response("ok");
   }
-  const locked = { ...v, status: "published" };
-  const lock = await save(locked);
-  if (!lock.meta.changes) { await answer("Уже публикуется"); return new Response("ok"); }
-  const sent = await tg(env, "sendMessage", { chat_id: env.CHANNEL, text: v.text, parse_mode: "HTML",
-    link_preview_options: { is_disabled: true } });
-  if (!sent.ok) {
-    await env.DB.prepare("UPDATE meta SET value = ?2 WHERE key = ?1").bind(key, row.value).run();
-    await answer("Telegram не принял пост");
-    await tg(env, "sendMessage", { chat_id: env.OWNER_ID, text: `Не получилось опубликовать: ${sent.description}` });
+  if (v.at && new Date(v.at) > Date.now()) {
+    const ok = await save({ ...v, status: "scheduled" });
+    if (!ok.meta.changes) { await answer("Уже обработан"); return new Response("ok"); }
+    await setKb([[{ text: `⏰ Выйдет ${whenCy(v.at)} · снять с таймера`, callback_data: `prej:${slug}` }]]);
+    await answer(`Поставлено: ${whenCy(v.at)}`);
     return new Response("ok");
   }
-  await env.DB.prepare("UPDATE meta SET value = ?2 WHERE key = ?1")
-    .bind(key, JSON.stringify({ ...locked, channel_msg_id: sent.result.message_id })).run();
+  const r = await sendSingle(env, key, row.value);
+  if (r.busy) { await answer("Уже публикуется"); return new Response("ok"); }
+  if (r.error) { await answer("Telegram не принял пост"); return new Response("ok"); }
   await answer("Опубликовано"); await drop();
-  await tg(env, "sendMessage", { chat_id: env.OWNER_ID,
-    text: `✅ Опубликовано: https://t.me/${env.CHANNEL.replace(/^@/, "")}/${sent.result.message_id}`, link_preview_options: { is_disabled: true } });
   return new Response("ok");
 }
