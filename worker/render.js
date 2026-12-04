@@ -95,7 +95,35 @@ h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-hei
   padding:11px 16px;border-radius:99px;white-space:nowrap;border:1px solid var(--rule);background:var(--paper)}
 .tg:hover{border-color:var(--accent);color:var(--accent)}
 .on-hero .top{position:absolute;left:0;right:0;top:0;color:#f6f1ea}
-.on-hero .top .tg{background:rgba(16,24,26,.35);border-color:rgba(246,241,234,.45);color:#f6f1ea;backdrop-filter:blur(8px)}
+.on-hero .top .tg,.on-hero .top .mbtn{background:rgba(16,24,26,.35);border-color:rgba(246,241,234,.45);color:#f6f1ea;backdrop-filter:blur(8px)}
+.tr{display:flex;gap:8px;align-items:center}
+.mbtn{font:600 12.5px/1 Manrope,sans-serif;letter-spacing:.02em;padding:11px 16px;border-radius:99px;border:1px solid var(--rule);
+  background:var(--paper);color:inherit;cursor:pointer;display:inline-flex;gap:10px;align-items:center}
+.mbtn:hover{border-color:var(--accent)}
+.mbtn span{display:grid;gap:4px}.mbtn span i{display:block;width:16px;height:1.5px;background:currentColor}
+
+/* меню на весь экран: слева пункты, справа обложка того, на что навели */
+.menu{position:fixed;inset:0;z-index:30;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:var(--paper);color:var(--ink);
+  clip-path:inset(0 100% 0 0);visibility:hidden;transition:clip-path .7s cubic-bezier(.7,0,.2,1),visibility 0s .7s}
+.menu.open{clip-path:inset(0 0 0 0);visibility:visible;transition:clip-path .7s cubic-bezier(.7,0,.2,1),visibility 0s}
+body.mopen{overflow:hidden}
+.ml{padding:0 clamp(20px,5vw,64px) 32px;display:flex;flex-direction:column;overflow:auto}
+.mtop{display:flex;justify-content:space-between;align-items:center;gap:12px;height:68px;flex:none}
+.menu ol{list-style:none;margin:28px 0 0;padding:0;counter-reset:m}
+.menu li{counter-increment:m;border-top:1px solid var(--rule)}
+.menu li:last-child{border-bottom:1px solid var(--rule)}
+.menu li a{display:flex;align-items:baseline;gap:18px;padding:13px 0;text-decoration:none;font:500 clamp(26px,3.3vw,40px)/1.08 "Cormorant Garamond",Georgia,serif;
+  transition:padding .4s cubic-bezier(.3,.7,.2,1),color .25s}
+.menu li a:before{content:counter(m,decimal-leading-zero);font:600 11px/1 Manrope,sans-serif;color:var(--faint);letter-spacing:.1em;width:22px;flex:none}
+.menu li a:hover,.menu li a:focus-visible{padding-left:14px;color:var(--accent);outline:none}
+.menu li a small{margin-left:auto;white-space:nowrap;font:italic 400 15px/1 Literata,Georgia,serif;color:var(--muted)}
+.mems{display:flex;gap:6px;margin-top:auto;padding-top:28px}
+.mems img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 1.5px var(--gold)}
+.mr{position:relative;background:var(--plum);overflow:hidden}
+.mr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity .5s,transform 1.4s}
+.mr img.on{opacity:1;transform:none}
+.mr:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(16,24,26,.7),transparent 45%)}
+.mcap{position:absolute;left:28px;right:28px;bottom:26px;z-index:1;color:#f6f1ea;font:italic 500 26px/1.2 "Cormorant Garamond",Georgia,serif}
 
 /* главная: обложка */
 .hero{position:relative;min-height:min(92vh,780px);color:#f6f1ea;display:flex;align-items:center;overflow:hidden;
@@ -105,14 +133,28 @@ h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-hei
 .hero .wrap{position:relative;width:100%;padding-top:110px;padding-bottom:150px}
 .hero .over{color:#f0c7a6}
 .hero h1{font-size:clamp(54px,9vw,118px);font-weight:500;line-height:.95;margin:18px 0 22px;max-width:640px;text-shadow:0 4px 40px rgba(20,0,30,.5)}
-.hero h1 em{font-style:italic;color:#f0b48c}
+.hero h1 em{font-style:italic;color:#f0b48c;position:relative;display:inline-block}
+.hand{position:absolute;left:-3%;bottom:-.08em;width:106%;height:.3em;overflow:visible;pointer-events:none}
+.hand path{fill:none;stroke:#c9a24a;stroke-width:3;stroke-linecap:round;stroke-dasharray:1200;stroke-dashoffset:1200;
+  animation:draw 1.5s .5s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
 .hero p{max-width:520px;font-size:18.5px;line-height:1.6;color:#e9e3da;margin:0}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.btn{font:700 12px/1 Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;padding:18px 26px;border-radius:2px;
-  background:var(--accent);color:#fff;white-space:nowrap;transition:background .2s,transform .2s}
-.btn:hover{background:var(--accent-ink);transform:translateY(-1px)}
-.btn.ghost{background:transparent;border:1px solid rgba(246,241,234,.6)}
-.btn.ghost:hover{background:rgba(246,241,234,.12)}
+/* кнопка «чернила»: заливка поднимается снизу волной, стрелка уходит вправо и возвращается слева */
+.btn{position:relative;display:inline-flex;align-items:center;gap:14px;overflow:hidden;isolation:isolate;
+  font:700 12px/1 Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;padding:18px 22px 18px 26px;
+  border-radius:2px;background:#b9532a;border:1px solid #b9532a;color:#fff;white-space:nowrap;transition:color .45s}
+.btn:before{content:"";position:absolute;inset:-1px;z-index:-1;background:#1c2729;transform:translateY(101%);
+  border-radius:50% 50% 0 0/45% 45% 0 0;transition:transform .55s cubic-bezier(.7,0,.2,1),border-radius .55s}
+.btn:hover:before,.btn:focus-visible:before{transform:none;border-radius:0}
+.ar{position:relative;width:16px;height:14px;overflow:hidden;flex:none}
+.ar i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;transition:transform .45s cubic-bezier(.7,0,.2,1)}
+.ar i+i{transform:translateX(-130%)}
+.btn:hover .ar i:first-child,.tile:hover .ar i:first-child{transform:translateX(130%)}
+.btn:hover .ar i+i,.tile:hover .ar i+i{transform:none}
+.btn.ghost{background:transparent;border-color:rgba(246,241,234,.6)}
+.btn.ghost:before{background:#f6f1ea}
+.btn.ghost:hover,.btn.ghost:focus-visible{color:#1c2729}
 .fade{position:absolute;left:0;right:0;bottom:-1px;height:140px;background:linear-gradient(0deg,var(--bg),transparent);pointer-events:none}
 
 /* свежий выпуск */
@@ -147,7 +189,11 @@ h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-hei
 .filter{cursor:pointer}
 .filter[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 
-.item{padding:26px 0;border-bottom:1px solid var(--rule)}
+.item{padding:26px 0;border-bottom:1px solid var(--rule);position:relative}
+/* номер материала: на широком экране на левом поле, как в бумажном журнале */
+.no{font:italic 600 22px/1 "Cormorant Garamond",Georgia,serif;color:var(--c);margin-bottom:8px}
+@media (min-width:1200px){.body .no{position:absolute;left:-150px;top:-1px;width:120px;text-align:right;margin:0;
+  border-top:1px solid var(--ink);padding-top:12px;font-size:32px}}
 .meta{font:600 12px/1.5 Manrope,system-ui,sans-serif;color:var(--muted);letter-spacing:.02em;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .meta .kind{color:var(--c);text-transform:uppercase;letter-spacing:.12em;display:inline-flex;gap:6px;align-items:center;font-family:Manrope,sans-serif;font-size:10.5px;font-weight:600}
 .item h3{font-size:27px;margin:9px 0 6px;font-weight:600}
@@ -168,6 +214,19 @@ h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-hei
 .from:hover{color:var(--accent)}
 .empty{padding:40px 0;color:var(--muted);font-style:italic}
 
+/* архив выпусков веером */
+.arch{margin-top:84px}
+.fan{position:relative;height:clamp(230px,23vw,290px);margin-top:18px;--w:min(340px,38vw)}
+.fan .card{position:absolute;left:50%;bottom:22px;width:var(--w);margin-left:calc(var(--w) / -2);aspect-ratio:16/9;border-radius:6px;overflow:hidden;
+  z-index:var(--z);background:var(--plum);box-shadow:0 18px 40px rgba(20,10,10,.3);transform-origin:50% 100%;
+  transform:translateX(calc(var(--o) * 34px)) rotate(calc(var(--o) * 6deg));transition:transform .65s cubic-bezier(.3,.7,.2,1),box-shadow .3s}
+.fan .card img{width:100%;height:100%;object-fit:cover}
+.fan:hover .card,.fan:focus-within .card{transform:translateX(calc(var(--o) * var(--sp))) rotate(calc(var(--o) * 2.5deg))}
+.fan .card:hover,.fan .card:focus-visible{z-index:20;box-shadow:0 30px 60px rgba(20,10,10,.4);
+  transform:translateX(calc(var(--o) * var(--sp))) translateY(-22px) rotate(0deg)!important;outline:none}
+.fan-cap{text-align:center;margin:4px 0 0;font:italic 500 24px/1.3 "Cormorant Garamond",Georgia,serif;min-height:1.3em}
+.fan-cap span{font:600 12px/1 Manrope,sans-serif;font-style:normal;color:var(--faint);margin-left:10px}
+.older{text-align:center;font:600 13px/1.8 Manrope,sans-serif;color:var(--muted)}
 .issues{list-style:none;margin:18px 0 0;padding:0}
 .issues li{border-bottom:1px solid var(--rule)}
 .issues a{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:center;padding:14px 0;text-decoration:none}
@@ -193,6 +252,11 @@ aside .sticky{position:sticky;top:24px}
 .ihead .over{margin-top:34px;color:#f0c7a6}
 .ihead h1{font-size:clamp(44px,7vw,84px);margin:14px 0 22px;font-weight:500;line-height:.98}
 .ihead .lead{font:italic 400 19px/1.6 Literata,Georgia,serif;color:#e6dfd5;margin:0}
+/* вопросы выпуска печатаются с кареткой */
+.ask{margin:28px 0 0;font:500 clamp(25px,3.2vw,36px)/1.15 "Cormorant Garamond",Georgia,serif;color:#f6f1ea;min-height:2.5em}
+.ask-k{display:block;font:700 11px/1 Manrope,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#f0c7a6;margin-bottom:12px}
+.car{display:inline-block;width:2px;height:.85em;background:#c9a24a;margin-left:3px;vertical-align:-.06em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
 .toc{display:flex;flex-wrap:wrap;gap:8px;margin:30px 0 0}
 .ihead .chip{background:rgba(246,241,234,.1);color:#f6f1ea;border-color:rgba(246,241,234,.3);backdrop-filter:blur(6px)}
 .body{max-width:780px;margin:0 auto 40px}
@@ -218,12 +282,19 @@ aside .sticky{position:sticky;top:24px}
 .inav .over{font-size:10.5px}
 .inav .t{font:600 21px/1.2 "Cormorant Garamond",Georgia,serif;margin-top:6px}
 .inav .r{text-align:right;grid-column:2}
-.foot{position:relative;background:var(--plum);color:#d9d4cc;margin-top:40px;padding:110px 0 46px;
-  font:500 13.5px/1.7 Manrope,system-ui,sans-serif;text-align:center}
-.foot .fade{display:none}
-.foot a{color:#f0c7a6}
-.foot .ems{display:flex;justify-content:center;gap:10px;margin-bottom:18px}
-.foot .ems img{width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 1.5px var(--gold)}
+/* футер: одна большая плитка и огромное слово, срезанное краем страницы */
+.foot{position:relative;background:var(--plum);color:#a9b0b1;margin-top:40px;padding:72px 0 0;overflow:hidden;
+  font:500 13px/1.6 Manrope,system-ui,sans-serif}
+.tile{display:flex;flex-direction:column;justify-content:space-between;gap:40px;min-height:200px;padding:22px 26px 26px;text-decoration:none;
+  color:#f6f1ea;border:1px solid rgba(246,241,234,.2);border-radius:4px;transition:background .45s,border-color .45s}
+.tile:hover,.tile:focus-visible{background:#b9532a;border-color:#b9532a;outline:none}
+.tile .k{font:700 11px/1 Manrope,sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:.75}
+.tile .v{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;font:500 clamp(36px,5.4vw,64px)/1 "Cormorant Garamond",Georgia,serif}
+.tile .ar{width:30px;height:32px;font:400 28px/1 Manrope,sans-serif}
+.fmeta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;margin-top:22px}
+.giant{font:italic 500 clamp(44px,10.6vw,132px)/.8 "Cormorant Garamond",Georgia,serif;white-space:nowrap;text-align:center;letter-spacing:-.02em;
+  margin:36px 0 -.2em;color:transparent;background:linear-gradient(180deg,#e9ddd0 5%,rgba(233,221,208,.06) 92%);-webkit-background-clip:text;background-clip:text;user-select:none}
+@media (prefers-reduced-motion:reduce){.hand path{animation:none;stroke-dashoffset:0}.btn:before,.menu,.fan .card{transition:none}.car{animation:none}}
 
 /* заметка-пересказ */
 .rt{margin-top:14px;font:600 12px/1 Manrope,system-ui,sans-serif;letter-spacing:.02em;color:var(--accent);background:var(--soft);
@@ -252,13 +323,19 @@ dialog.note::backdrop{background:rgba(16,24,26,.55);backdrop-filter:blur(5px)}
 
 @media (max-width:900px){
   .grid{grid-template-columns:1fr;gap:48px}
-  aside{order:-1}
   aside .sticky{position:static}
   .feat{grid-template-columns:1fr}
   .hero{background-image:url("{{B}}/assets/hero-900.webp");background-position:70% center}
   .hero:before{background:linear-gradient(0deg,rgba(34,8,42,.94) 0%,rgba(34,8,42,.75) 45%,rgba(34,8,42,.2) 100%)}
   .hero{align-items:flex-end;min-height:88vh}
   .ihero{background-image:url("{{B}}/assets/cover-bg-900.webp")}
+  .menu{grid-template-columns:1fr}
+  .mr{display:none}
+}
+@media (max-width:700px){
+  .fan{height:auto;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 18px;margin-right:-16px;scrollbar-width:none}
+  .fan .card{position:relative;left:auto;bottom:auto;margin:0;flex:0 0 80%;transform:none!important;scroll-snap-align:start}
+  .fan-cap{display:none}
 }
 @media (max-width:560px){
   .wrap{padding:0 16px}
@@ -314,7 +391,7 @@ ym(${id},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor
 })();
 </script><noscript><div><img src="https://mc.yandex.ru/watch/${id}" style="position:absolute;left:-9999px" alt=""></div></noscript>`;
 
-function layout({ title, description, body, env, path = "/", image, noindex, ld, onHero }) {
+function layout({ title, description, body, env, path = "/", image, noindex, ld, onHero, menu = [] }) {
   const ch = env.CHANNEL.replace(/^@/, "");
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -336,8 +413,10 @@ ${image ? `<meta property="og:image" content="${esc(image)}"><meta name="twitter
 <style>${css()}</style></head><body${onHero ? ' class="on-hero"' : ""}>
 <header class="top"><div class="wrap">
 <a class="brand" href="${B}/"><span class="psi">ψ</span><span>Что-то на <i>психоаналитическом</i></span></a>
-<a class="tg" href="https://t.me/${esc(ch)}">✈︎ <span>Канал в Telegram</span></a>
+<div class="tr"><a class="tg" href="https://t.me/${esc(ch)}">✈︎ <span>Канал в Telegram</span></a>
+<button class="mbtn" type="button" aria-expanded="false" aria-controls="menu">Меню <span aria-hidden="true"><i></i><i></i></span></button></div>
 </div></header>
+${menuHtml(menu, ch)}
 ${body}
 <dialog class="note" id="note" aria-label="Пересказ"><button class="nx" aria-label="Закрыть">×</button><div class="ns"></div></dialog>
 <script>
@@ -357,8 +436,59 @@ ${body}
 })();
 </script>
 ${env.METRIKA_ID && !env.NOINDEX ? metrika(env.METRIKA_ID) : ""}
-<footer class="foot">${WAVES}<div class="wrap"><div class="ems">${ORDER.map((k) => `<img src="${em(k)}" alt="" loading="lazy">`).join("")}</div>«Психоанализ за неделю» — еженедельный обзор канала <a href="https://t.me/${esc(ch)}">@${esc(ch)}</a>.<br>Каждый материал ведёт на первоисточник; англоязычные — с пересказом по-русски.</div></footer>
+<footer class="foot"><div class="wrap">
+<a class="tile" href="https://t.me/${esc(ch)}"><span class="k">Каждую пятницу · @${esc(ch)}</span><span class="v">Подписаться на канал ${ARW("↗")}</span></a>
+<div class="fmeta"><span>«Психоанализ за неделю», еженедельный обзор канала @${esc(ch)}</span><span>Каждый материал ведёт на первоисточник, англоязычные с пересказом по-русски</span></div>
+</div><div class="giant" aria-hidden="true">психоаналитическом</div></footer>
 </body></html>`;
+}
+
+// Стрелка кнопки: две копии, одна уезжает вправо, другая въезжает слева.
+const ARW = (c) => `<span class="ar" aria-hidden="true"><i>${c}</i><i>${c}</i></span>`;
+// Картинка выпуска для меню: его иллюстрация, а если её нет — обложка.
+const issueArt = (is) => (is.theme && is.theme.art ? `${B}/assets/issues/${esc(is.id)}-900.webp` : `${B}/cover/${esc(is.id)}.jpg`);
+
+// Вопросы выпуска для шапки: предложения с вопросительным знаком из поста в канале.
+function questions(post) {
+  const plain = String(post || "").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  const out = [];
+  for (const line of plain.split("\n"))
+    for (const m of line.matchAll(/[^.!?…\n]*\?/g)) {
+      const q = m[0].replace(/^[\s•·*\-–—]+/, "").trim();
+      if (q.length >= 14 && q.length <= 110 && !/https?:/.test(q) && !out.includes(q)) out.push(q);
+    }
+  return out.slice(0, 7);
+}
+
+// Меню на весь экран: выпуски (с картинкой справа), все материалы, канал.
+function menuHtml(menu, ch) {
+  const n = menu.length;
+  const items = [
+    ...menu.slice(0, 6).map((is, i) => ({ href: issueHref(is.id), t: tx(is.title), s: `№ ${n - i}`, img: issueArt(is), cap: esc(is.title) })),
+    { href: `${B}/#all`, t: "Все материалы", s: "поиск", img: `${B}/assets/hero-900.webp`, cap: "Все материалы с пересказами" },
+    { href: `https://t.me/${esc(ch)}`, t: "Канал в Telegram", s: "↗", img: `${B}/assets/hero-900.webp`, cap: "Каждую пятницу в канале" },
+  ];
+  return `<div class="menu" id="menu" inert aria-label="Меню"><div class="ml">
+<div class="mtop"><a class="brand" href="${B}/"><span class="psi">ψ</span><span>Что-то на <i>психоаналитическом</i></span></a>
+<button class="mbtn mclose" type="button">Закрыть ✕</button></div>
+<ol>${items.map((x, i) => `<li><a href="${x.href}" data-i="${i}">${x.t}<small>${x.s}</small></a></li>`).join("")}</ol>
+<div class="mems">${ORDER.map((k) => `<img src="${em(k)}" alt="" loading="lazy">`).join("")}</div></div>
+<div class="mr">${items.map((x, i) => `<img src="${x.img}" alt="" loading="lazy"${i ? "" : ' class="on"'} data-cap="${x.cap}">`).join("")}<div class="mcap">${items[0].cap}</div></div></div>
+<script>
+(function(){
+  var m=document.getElementById('menu'), b=document.querySelector('.top .mbtn'), imgs=m.querySelectorAll('.mr img'), cap=m.querySelector('.mcap');
+  function open(){ m.inert=false; m.classList.add('open'); document.body.classList.add('mopen'); b.setAttribute('aria-expanded','true'); var a=m.querySelector('ol a'); if(a) a.focus({preventScroll:true}); }
+  function close(){ m.classList.remove('open'); m.inert=true; document.body.classList.remove('mopen'); b.setAttribute('aria-expanded','false'); b.focus({preventScroll:true}); }
+  b.addEventListener('click',open); m.querySelector('.mclose').addEventListener('click',close);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&m.classList.contains('open')) close(); });
+  m.addEventListener('click',function(e){ var a=e.target.closest('a[href^="#"],a[href*="/#"]'); if(a) close(); });
+  [].forEach.call(m.querySelectorAll('ol a'),function(a){
+    function show(){ var i=+a.dataset.i; [].forEach.call(imgs,function(im,k){ im.classList.toggle('on',k===i); }); cap.textContent=imgs[i].dataset.cap; }
+    a.addEventListener('mouseenter',show); a.addEventListener('focus',show);
+  });
+})();
+</script>`;
 }
 
 const BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>';
@@ -375,7 +505,7 @@ ${it.original || it.authors ? `<p class="orig">${[it.authors, it.original && `«
 </div></div>`;
 }
 
-function itemHtml(it, key, issue, uid, showFrom) {
+function itemHtml(it, key, issue, uid, showFrom, no) {
   const meta = [
     `<span class="kind"><span class="dot"></span>${esc(it.kind || SECTIONS[key].short)}</span>`,
     it.source && `<span>${esc(it.source)}</span>`,
@@ -384,7 +514,7 @@ function itemHtml(it, key, issue, uid, showFrom) {
     it.lang && it.lang !== "ru" && `<span>${esc(it.lang.toUpperCase())}</span>`,
   ].filter(Boolean).join("");
   return `<article class="item" style="--c:var(--${key})">
-<div class="meta">${meta}</div>
+${no ? `<div class="no" aria-hidden="true">${no}</div>` : ""}<div class="meta">${meta}</div>
 <h3><a href="${safeUrl(it.url)}" target="_blank" rel="noopener">${tx(it.title)}<span class="ext">↗</span></a></h3>
 ${it.authors || it.original ? `<p class="authors">${[it.authors, it.original && `«${it.original}»`].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
 ${it.summary ? `<p class="sum">${esc(it.summary)}</p>` : ""}
@@ -408,9 +538,29 @@ export function renderIndex(issues, env) {
 <p class="lead">${tx(last.lead)}</p>
 <div class="chips">${sorted(last.sections).map((s) =>
   `<a class="chip" style="--c:var(--${s.key})" href="${issueHref(last.id)}#${s.key}"><img class="em" src="${em(s.key)}" alt="">${esc(SECTIONS[s.key].short)} · ${s.items.length}</a>`).join("")}</div>
-<a class="btn" href="${issueHref(last.id)}">Читать выпуск →</a></div>
+<a class="btn" href="${issueHref(last.id)}">Читать выпуск${ARW("→")}</a></div>
 </div></section>` : `<section class="wrap"><div class="feat"><div class="tx"><div class="over">Скоро</div>
 <h2>Первый выпуск готовится</h2><p class="lead">Каждую пятницу здесь будет появляться обзор недели: новые исследования, статьи журналов, подкасты, новости сообщества и культура.</p></div></div></section>`;
+
+  // Архив веером: последние пять выпусков, свежий сверху; на телефоне — лента с прокруткой.
+  const fanIs = issues.slice(0, 5), k = fanIs.length;
+  const fan = k ? `<section class="wrap arch" id="issues"><div class="h-sec"><h2>Выпуски</h2><span class="over muted">${plural(issues.length, "выпуск", "выпуска", "выпусков")}</span></div>
+<div class="fan" style="--sp:${k > 1 ? `min(320px, calc((88vw - var(--w)) / ${k - 1}))` : "0px"}">${fanIs.map((is, i) => {
+    const o = (k - 1) / 2 - i;
+    return `<a class="card" href="${issueHref(is.id)}" style="--o:${o};--z:${k - i}" data-t="№ ${is.number}. ${esc(is.title)}" data-d="${esc(period(is.period_from, is.period_to))}"><img src="${B}/cover/${esc(is.id)}.jpg" alt="Обложка выпуска № ${is.number}. ${esc(is.title)}" loading="lazy"></a>`;
+  }).join("")}</div>
+<p class="fan-cap" aria-hidden="true">№ ${last.number}. ${tx(last.title)}<span>${esc(period(last.period_from, last.period_to))}</span></p>
+${issues.length > 5 ? `<p class="older">Ранее: ${issues.slice(5).map((is) => `<a href="${issueHref(is.id)}">№ ${is.number}. ${tx(is.title)}</a>`).join(" · ")}</p>` : ""}
+<script>
+(function(){
+  var cap=document.querySelector('.fan-cap'), def=cap.innerHTML;
+  [].forEach.call(document.querySelectorAll('.fan .card'),function(c){
+    function show(){ cap.textContent=c.dataset.t; var s=document.createElement('span'); s.textContent=c.dataset.d; cap.appendChild(s); }
+    c.addEventListener('mouseenter',show); c.addEventListener('focus',show);
+  });
+  document.querySelector('.fan').addEventListener('mouseleave',function(){ cap.innerHTML=def; });
+})();
+</script></section>` : "";
 
   const items = issues.flatMap((is) => flat(is).map((x) => ({ ...x, is })));
   const list = items.map(({ it, key, is, uid }) => {
@@ -424,23 +574,20 @@ export function renderIndex(issues, env) {
   const body = `
 <section class="hero"><div class="wrap">
 <div class="over">Еженедельный обзор · по пятницам</div>
-<h1>Психоанализ <em>за&nbsp;неделю</em></h1>
+<h1>Психоанализ <em>за&nbsp;неделю<svg class="hand" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1200" d="M4 19 C 60 9, 118 27, 178 15 S 268 9, 296 15"/></svg></em></h1>
 <p>Всё, что за неделю вышло о психоанализе: исследования, свежие номера журналов, подкасты и видео, новости сообщества, книги и культура — с пересказами по-русски.</p>
-<div class="cta">${last ? `<a class="btn" href="${issueHref(last.id)}">Читать свежий выпуск</a>` : ""}<a class="btn ghost" href="https://t.me/${esc(env.CHANNEL.replace(/^@/, ""))}">Канал в Telegram</a></div>
+<div class="cta">${last ? `<a class="btn" href="${issueHref(last.id)}">Читать свежий выпуск${ARW("→")}</a>` : ""}<a class="btn ghost" href="https://t.me/${esc(env.CHANNEL.replace(/^@/, ""))}">Канал в Telegram${ARW("↗")}</a></div>
 </div>${WAVES}</section>
 ${feat}
+${fan}
 <div class="wrap grid">
-<main>
+<main id="all">
 <div class="h-sec"><h2>Все материалы</h2><span class="over muted">${plural(total, "материал", "материала", "материалов")}</span></div>
 ${items.length ? `<div class="tools"><input class="search" type="search" placeholder="Поиск: автор, журнал, тема…" aria-label="Поиск по материалам">${filters}</div>
 <div id="list">${list}</div><p class="empty" id="none" hidden>Ничего не нашлось.</p>` : `<p class="empty">Материалы появятся с первым выпуском.</p>`}
 </main>
 <aside><div class="sticky">
-<div class="h-sec"><h2>Выпуски</h2></div>
-<ul class="issues">${issues.map((is) => `<li><a href="${issueHref(is.id)}"><img src="${B}/cover/${esc(is.id)}.jpg" alt="" loading="lazy">
-<div><div class="n">№ ${is.number}</div><div class="t">${tx(is.title)}</div>
-<div class="d">${esc(period(is.period_from, is.period_to))}</div></div></a></li>`).join("") || `<li class="empty">Пока пусто</li>`}</ul>
-<div class="about"><div class="ems">${ORDER.map((k) => `<img src="${em(k)}" alt="">`).join("")}</div><b>Как собирается обзор.</b> Каждую неделю мы просматриваем три десятка психоаналитических журналов, научные базы, подкасты и видеоканалы, сайты обществ, издательства и прессу. В обзор попадает только то, что можно открыть и проверить по ссылке; англоязычные материалы мы пересказываем по-русски.</div>
+<div class="about" style="margin-top:0"><div class="ems">${ORDER.map((k) => `<img src="${em(k)}" alt="">`).join("")}</div><b>Как собирается обзор.</b> Каждую неделю мы просматриваем три десятка психоаналитических журналов, научные базы, подкасты и видеоканалы, сайты обществ, издательства и прессу. В обзор попадает только то, что можно открыть и проверить по ссылке; англоязычные материалы мы пересказываем по-русски.</div>
 </div></aside>
 </div>
 <script>
@@ -467,7 +614,7 @@ ${items.length ? `<div class="tools"><input class="search" type="search" placeho
     ld: { "@context": "https://schema.org", "@type": "Periodical", name: "Психоанализ за неделю", inLanguage: "ru",
       url: env.PUBLIC_URL + "/", description: "Еженедельный обзор: исследования, новые статьи психоаналитических журналов, подкасты, новости сообщества и культура." },
     description: "Всё, что за неделю вышло о психоанализе: исследования, новые статьи журналов, подкасты и видео, новости сообщества и культура — с пересказами по-русски.",
-    body, env,
+    body, env, menu: issues,
   });
 }
 
@@ -497,6 +644,7 @@ export function renderIssue(issue, { prev, next }, env) {
   const secs = sorted(issue.sections);
   const n = countItems(issue);
   const uids = new Map(flat(issue).map((x) => [x.it, x.uid]));
+  const qs = questions(issue.post);
   const body = `${themeStyle(issue)}
 ${issue.status === "draft" ? `<div class="draft">Черновик — ещё не опубликован в канале</div>` : ""}
 <section class="ihero"><div class="wrap">
@@ -505,6 +653,7 @@ ${issue.status === "draft" ? `<div class="draft">Черновик — ещё н�
 <div class="over">Выпуск № ${issue.number} · ${esc(period(issue.period_from, issue.period_to))}</div>
 <h1>${tx(issue.title)}</h1>
 ${issue.lead ? `<p class="lead">${tx(issue.lead)}</p>` : ""}
+${qs.length ? `<p class="ask"><span class="ask-k">Вопросы выпуска</span><span class="typed" data-q="${esc(JSON.stringify(qs))}">${esc(qs[0])}</span></p>` : ""}
 <nav class="toc">${secs.map((s) =>
   `<a class="chip" style="--c:var(--${s.key})" href="#${s.key}"><img class="em" src="${em(s.key)}" alt="">${esc(SECTIONS[s.key].title)} · ${s.items.length}</a>`).join("")}</nav>
 <button class="allsw" type="button">Развернуть все разделы</button>
@@ -514,7 +663,7 @@ ${issue.lead ? `<p class="lead">${tx(issue.lead)}</p>` : ""}
 ${secs.map((s, i) => `<details class="sec" id="${s.key}" style="--c:var(--${s.key})"${i === 0 ? " open" : ""}>
 <summary><div class="sec-h"><img src="${em(s.key)}" alt="" loading="lazy"><h2>${esc(SECTIONS[s.key].title)}</h2><span class="rule"></span><span class="cnt">${s.items.length}</span><span class="tog" aria-hidden="true">+</span></div>
 <div class="peek">${esc(s.items.slice(0, 3).map((it) => it.title).join(" · "))}${s.items.length > 3 ? " …" : ""}</div></summary>
-${s.items.map((it) => itemHtml(it, s.key, issue, uids.get(it), false)).join("")}
+${s.items.map((it, j) => itemHtml(it, s.key, issue, uids.get(it), false, `${i + 1}.${String(j + 1).padStart(2, "0")}`)).join("")}
 </details>`).join("")}
 <script>
 (function(){
@@ -527,6 +676,18 @@ ${s.items.map((it) => itemHtml(it, s.key, issue, uids.get(it), false)).join("")}
   secs.forEach(function(d){ d.addEventListener('toggle', label); });
   window.addEventListener('hashchange', openHash); openHash();
 })();
+(function(){
+  var el=document.querySelector('.typed'); if(!el) return;
+  var Q=JSON.parse(el.dataset.q);
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var qi=0, ci=0, del=false;
+  function tick(){ var q=Q[qi];
+    if(!del){ ci++; if(ci>q.length){ if(Q.length<2) { el.innerHTML=''; el.textContent=q; el.insertAdjacentHTML('beforeend','<span class="car"></span>'); return; } del=true; return setTimeout(tick,2600); } }
+    else { ci--; if(ci<0){ del=false; ci=0; qi=(qi+1)%Q.length; return setTimeout(tick,350); } }
+    el.textContent=q.slice(0,ci); el.insertAdjacentHTML('beforeend','<span class="car"></span>');
+    setTimeout(tick, del ? 22 : 55+Math.random()*55); }
+  ci=0; tick();
+})();
 </script>
 </div>
 ${prev || next ? `<nav class="inav">
@@ -537,7 +698,7 @@ ${next ? `<a class="r" href="${issueHref(next.id)}"><div class="over">Следу
   return layout({
     title: `№ ${issue.number}. ${issue.title} — Психоанализ за неделю`,
     description: issue.lead || `${plural(n, "материал", "материала", "материалов")} за ${period(issue.period_from, issue.period_to)}`,
-    body, env, path: `/issue/${issue.id}/`, image: issue.cover, onHero: true, noindex: issue.status !== "published",
+    body, env, path: `/issue/${issue.id}/`, image: issue.cover, onHero: true, noindex: issue.status !== "published", menu: issue.menu || [],
     ld: {
       "@context": "https://schema.org", "@type": "PublicationIssue", issueNumber: issue.number,
       name: issue.title, description: issue.lead, inLanguage: "ru",

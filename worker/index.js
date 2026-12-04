@@ -160,6 +160,11 @@ async function loadIssue(env, id) {
   const next = await env.DB.prepare(
     "SELECT id, title FROM issues WHERE status = 'published' AND id > ? ORDER BY id ASC LIMIT 1"
   ).bind(id).first();
+  // Для меню на весь экран: все опубликованные выпуски, свежие сверху.
+  const { results: menu } = await env.DB.prepare(
+    "SELECT id, title, theme FROM issues WHERE status = 'published' ORDER BY id DESC"
+  ).all();
+  issue.menu = menu.map((r) => ({ id: r.id, title: r.title, theme: r.theme ? JSON.parse(r.theme) : null }));
   return { issue, prev, next };
 }
 
