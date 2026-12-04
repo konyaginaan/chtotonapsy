@@ -178,7 +178,9 @@ body.mopen{overflow:hidden}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--c,var(--accent));flex:none}
 
 /* сетка: материалы + выпуски */
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:56px;margin:80px auto 90px}
+.grid{max-width:860px;margin:80px auto 90px}
+.more-w{text-align:center;margin-top:28px}.more .mn{color:var(--faint);font-weight:500}
+main .about{margin-top:64px}
 .h-sec{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:12px;margin-bottom:6px;position:relative}
 .h-sec:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--ink)}
 .h-sec h2{font-size:38px}
@@ -413,7 +415,7 @@ ${image ? `<meta property="og:image" content="${esc(image)}"><meta name="twitter
 <style>${css()}</style></head><body${onHero ? ' class="on-hero"' : ""}>
 <header class="top"><div class="wrap">
 <a class="brand" href="${B}/"><span class="psi">ψ</span><span>Что-то на <i>психоаналитическом</i></span></a>
-<div class="tr"><a class="tg" href="https://t.me/${esc(ch)}">✈︎ <span>Канал в Telegram</span></a>
+<div class="tr">
 <button class="mbtn" type="button" aria-expanded="false" aria-controls="menu">Меню <span aria-hidden="true"><i></i><i></i></span></button></div>
 </div></header>
 ${menuHtml(menu, ch)}
@@ -543,14 +545,14 @@ export function renderIndex(issues, env) {
 <h2>Первый выпуск готовится</h2><p class="lead">Каждую пятницу здесь будет появляться обзор недели: новые исследования, статьи журналов, подкасты, новости сообщества и культура.</p></div></div></section>`;
 
   // Архив веером: последние пять выпусков, свежий сверху; на телефоне — лента с прокруткой.
-  const fanIs = issues.slice(0, 5), k = fanIs.length;
-  const fan = k ? `<section class="wrap arch" id="issues"><div class="h-sec"><h2>Выпуски</h2><span class="over muted">${plural(issues.length, "выпуск", "выпуска", "выпусков")}</span></div>
+  const fanIs = issues.slice(1, 6), k = fanIs.length, f0 = fanIs[0];
+  const fan = k ? `<section class="wrap arch" id="issues"><div class="h-sec"><h2>Прошлые выпуски</h2><span class="over muted">всего ${plural(issues.length, "выпуск", "выпуска", "выпусков")}</span></div>
 <div class="fan" style="--sp:${k > 1 ? `min(320px, calc((88vw - var(--w)) / ${k - 1}))` : "0px"}">${fanIs.map((is, i) => {
     const o = (k - 1) / 2 - i;
     return `<a class="card" href="${issueHref(is.id)}" style="--o:${o};--z:${k - i}" data-t="№ ${is.number}. ${esc(is.title)}" data-d="${esc(period(is.period_from, is.period_to))}"><img src="${B}/cover/${esc(is.id)}.jpg" alt="Обложка выпуска № ${is.number}. ${esc(is.title)}" loading="lazy"></a>`;
   }).join("")}</div>
-<p class="fan-cap" aria-hidden="true">№ ${last.number}. ${tx(last.title)}<span>${esc(period(last.period_from, last.period_to))}</span></p>
-${issues.length > 5 ? `<p class="older">Ранее: ${issues.slice(5).map((is) => `<a href="${issueHref(is.id)}">№ ${is.number}. ${tx(is.title)}</a>`).join(" · ")}</p>` : ""}
+<p class="fan-cap" aria-hidden="true">№ ${f0.number}. ${tx(f0.title)}<span>${esc(period(f0.period_from, f0.period_to))}</span></p>
+${issues.length > 6 ? `<p class="older">Ранее: ${issues.slice(6).map((is) => `<a href="${issueHref(is.id)}">№ ${is.number}. ${tx(is.title)}</a>`).join(" · ")}</p>` : ""}
 <script>
 (function(){
   var cap=document.querySelector('.fan-cap'), def=cap.innerHTML;
@@ -584,29 +586,31 @@ ${fan}
 <main id="all">
 <div class="h-sec"><h2>Все материалы</h2><span class="over muted">${plural(total, "материал", "материала", "материалов")}</span></div>
 ${items.length ? `<div class="tools"><input class="search" type="search" placeholder="Поиск: автор, журнал, тема…" aria-label="Поиск по материалам">${filters}</div>
-<div id="list">${list}</div><p class="empty" id="none" hidden>Ничего не нашлось.</p>` : `<p class="empty">Материалы появятся с первым выпуском.</p>`}
+<div id="list">${list}</div><p class="empty" id="none" hidden>Ничего не нашлось.</p><div class="more-w"><button class="btn ghost more" id="more" hidden>Показать ещё<span class="mn"></span></button></div>` : `<p class="empty">Материалы появятся с первым выпуском.</p>`}
+<div class="about"><div class="ems">${ORDER.map((k) => `<img src="${em(k)}" alt="">`).join("")}</div><b>Как собирается обзор.</b> Каждую неделю мы просматриваем три десятка психоаналитических журналов, научные базы, подкасты и видеоканалы, сайты обществ, издательства и прессу. В обзор попадает только то, что можно открыть и проверить по ссылке; англоязычные материалы мы пересказываем по-русски.</div>
 </main>
-<aside><div class="sticky">
-<div class="about" style="margin-top:0"><div class="ems">${ORDER.map((k) => `<img src="${em(k)}" alt="">`).join("")}</div><b>Как собирается обзор.</b> Каждую неделю мы просматриваем три десятка психоаналитических журналов, научные базы, подкасты и видеоканалы, сайты обществ, издательства и прессу. В обзор попадает только то, что можно открыть и проверить по ссылке; англоязычные материалы мы пересказываем по-русски.</div>
-</div></aside>
 </div>
 <script>
 (function(){
   var q=document.querySelector('.search'); if(!q) return;
   var rows=[].slice.call(document.querySelectorAll('#list .row')), none=document.getElementById('none'), on=null;
+  var STEP=24, lim=STEP, more=document.getElementById('more'), mn=more.querySelector('.mn');
   function apply(){
     var s=q.value.trim().toLowerCase(), n=0;
-    rows.forEach(function(r){var ok=(!on||r.dataset.s===on)&&(!s||r.dataset.q.indexOf(s)>=0);r.hidden=!ok;if(ok)n++;});
-    none.hidden=n>0;
+    rows.forEach(function(r){var ok=(!on||r.dataset.s===on)&&(!s||r.dataset.q.indexOf(s)>=0);r.hidden=!ok||n>=lim;if(ok)n++;});
+    none.hidden=n>0; more.hidden=n<=lim; mn.textContent=' · осталось '+(n-lim);
   }
-  q.addEventListener('input',apply);
+  more.addEventListener('click',function(){ lim+=STEP; apply();
+    var f=rows.filter(function(r){return !r.hidden;})[lim-STEP]; if(f){var a=f.querySelector('a');if(a)a.focus({preventScroll:true});} });
+  q.addEventListener('input',function(){lim=STEP;apply();});
   [].forEach.call(document.querySelectorAll('.filter'),function(b){
     b.addEventListener('click',function(){
       on=on===b.dataset.f?null:b.dataset.f;
       [].forEach.call(document.querySelectorAll('.filter'),function(x){x.setAttribute('aria-pressed',x.dataset.f===on);});
-      apply();
+      lim=STEP; apply();
     });
   });
+  apply();
 })();
 </script>`;
   return layout({
