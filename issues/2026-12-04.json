@@ -23,9 +23,68 @@
      "date": "2026-11-30",
      "lang": "en",
      "url": "https://doi.org/10.1177/00030651261475975",
-     "summary": "Декабрьский номер JAPA целиком посвящён искусственному интеллекту. Заключительный комментарий Леви сводит статьи выпуска и спорит с их общим выводом: что машина лишь подражает, а живая встреча двух психик ей недоступна.",
+     "summary": "В декабрьском номере JAPA блок из шести статей об искусственном интеллекте: Уилсон, Рейс, Ворус, Ланглуа, Эссиг и итоговый комментарий Леви. Леви сводит их и спорит с общим выводом, что машина лишь подражает, а живая встреча двух психик ей недоступна.",
      "retelling_basis": "аннотации статьи",
      "retelling": "Декабрьский номер журнала Американской психоаналитической ассоциации — спецвыпуск о том, что искусственный интеллект значит для психоаналитической практики и теории. Завершает его комментарий А. Леви, который сводит статьи выпуска и показывает, где авторы сходятся, а где расходятся.\n\nСходятся они в главном. Несколько авторов признают, что большие языковые модели способны выдавать клинически тонкие формулировки. Но почти все в итоге отделяют «подражательную обработку» ИИ от живости, интерсубъективности и, как пишут некоторые, «трансцендентального» качества встречи аналитика и пациента.\n\nЛеви этот консенсус ставит под вопрос. Утверждение, что субъективность возможна только на биологическом носителе, он сопоставляет с работами когнитивной науки и нейротехнологий, где допускается обратное. И призывает психоанализ пересмотреть свои представления о том, где вообще может возникать психика и забота.\n\nВторая линия — мотивация: зачем человечество строит ИИ. Леви привлекает эволюционные, мифологические (история о Боге-творце, Франкенштейн) и кляйнианские объяснения через защитное расщепление. ИИ, по его мысли, может быть одновременно бегством от тяжести человеческой непрозрачности и ответственности и удовлетворением давней мечты создавать жизнь силой ума, а не тела.\n\nВ конце он спрашивает, инструмент ли ИИ или возникающий агент, и призывает аналитиков выдерживать депрессивную тревогу этой перемены, не спасаясь от неё ни идеализацией, ни пренебрежением."
+    },
+    {
+     "kind": "статья",
+     "title": "Техно-сослагательность: ИИ-тревога, надежда и идентичность аналитика",
+     "original": "AI-Anxiety, Hope, and Techno-Subjunctivity: Expanding Psychoanalytic Identity for the AI Age",
+     "authors": "Essig T.",
+     "source": "Journal of the American Psychoanalytic Association, 74(6)",
+     "date": "2026-11-06",
+     "lang": "en",
+     "url": "https://doi.org/10.1177/00030651261497685",
+     "summary": "Тодд Эссиг спорит с утешительным «машина никогда не сделает того, что делаем мы». ИИ скоро воспроизведёт поведение эксперта, но не субъективность. Аналитику нужна «ИИ-грамотность», чтобы сопровождать пациентов в мире, где близость с машиной стала обычной.",
+     "retelling_basis": "аннотации статьи",
+     "retelling": "Эссиг исходит из того, что эпоха искусственного интеллекта меняет сами условия близости, клинической помощи и профессиональной идентичности аналитика. Начинает он с ИИ-тревоги, естественного ответа на большую перемену и на реальную технологическую опасность. И противопоставляет ей надежду, но не как оптимизм, а как активный способ быть, который позволяет не отворачиваться.\n\nУспокоительному тезису, что машина никогда не сможет делать то, что делают аналитики, он противопоставляет различение «исполнения» и «процесса». Реляционный ИИ, возможно, скоро сможет воспроизводить поведение опытного клинициста, не воспроизводя при этом человеческую субъективность, телесность и бессознательную жизнь. Неустранимым остаётся контекст смысла: аналитическое высказывание получает вес и силу оттого, что его предлагает уязвимый и вовлечённый человек.\n\nДалее Эссиг вводит понятие «техно-сослагательности» (techno-subjunctivity). Это новое поле отношений, которое создаёт очеловеченный ИИ: иллюзия близости, в которой пользователь колеблется между чувством, что его узнали, и знанием, что перед ним машина без внутреннего мира.\n\nВывод: профессиональная идентичность аналитика должна расшириться и включать «ИИ-грамотность», то есть собственный опыт притяжения ИИ плюс критическую психоаналитическую рефлексию. Только так можно сопровождать пациентов и студентов в этой жизни «в сослагательном наклонении» без отрицания, стыда и капитуляции."
+    },
+    {
+     "kind": "статья",
+     "title": "Страх и промпт: ИИ, жуткое и переходные феномены",
+     "original": "Fear and Prompting: AI, Originary Technicity, and Colonialism",
+     "authors": "Langlois M.",
+     "source": "Journal of the American Psychoanalytic Association, 74(6)",
+     "date": "2026-05-09",
+     "lang": "en",
+     "url": "https://doi.org/10.1177/00030651261445367",
+     "summary": "Моральная паника терапевтов перед ИИ как расщепление «человека» и «техники». Промпт как производное влечения, разговор с чат-ботом как поле проекций, а сам ИИ по Винникотту: ни внутренний, ни внешний объект.",
+     "retelling_basis": "аннотации статьи",
+     "retelling": "Майкл Ланглуа разбирает аффективные и защитные реакции аналитиков на искусственный интеллект. Его оптика — философская идея «изначальной техничности»: техника не внешнее дополнение к человеку, а то, что человека и составляет.\n\nОпираясь на фрейдовское «жуткое», теорию объектных отношений и постгуманистическую мысль, он утверждает, что моральная паника психотерапии вокруг ИИ — это расщепление, которое отделяет «человеческое» от «технического». И это расщепление повторяет колониальную схему «Субъект и его Другой».\n\nПромпты он рассматривает как производные влечения, а диалог пользователя с чат-ботом — как место бессознательных проекций и защит, в том числе идеализации и отрицания. Отдельно обсуждается, как алгоритмы, которые возвращают нам модель нашей же субъективности, угрожают «удерживающей среде» клинического сеттинга и, возможно, меняют её.\n\nМенее преследующую рамку даёт Винникотт: ИИ можно понимать как переходный феномен, не целиком внутренний и не целиком внешний, не вполне человеческий и не вполне машинный. Автор зовёт аналитиков подходить к ИИ через осознание контрпереноса, а не через реактивность, и отличать технологию как таковую от экономических систем, которые её используют."
+    },
+    {
+     "kind": "статья",
+     "title": "Гуманистическое основание психоаналитической практики",
+     "original": "The Humanistic Basis of Psychoanalytic Practice",
+     "authors": "Wilson M.",
+     "source": "Journal of the American Psychoanalytic Association, 74(6)",
+     "date": "2026-05-29",
+     "lang": "en",
+     "url": "https://doi.org/10.1177/00030651261447795",
+     "summary": "Митчелл Уилсон через «Федра» Платона, исповедь и «ауру» Беньямина: языковая модель извлекает и перекомбинирует, но не помнит и не желает. Встреча «души с душой» держится на смертности и единственности участников."
+    },
+    {
+     "kind": "статья",
+     "title": "Интерпретация и ИИ: эмпатию машина уже умеет",
+     "original": "Interpretation, Interpretive Process, and Artificial Intelligence",
+     "authors": "Vorus N.",
+     "source": "Journal of the American Psychoanalytic Association, 74(6)",
+     "date": "2026-05-27",
+     "lang": "en",
+     "url": "https://doi.org/10.1177/00030651261443474",
+     "summary": "Языковые модели всё чаще не уступают людям, а то и превосходят их в эмпатичных ответах. Нил Ворус на клинической виньетке показывает, почему собственно терапевтическое в анализе всё же возможно только с другим человеком."
+    },
+    {
+     "kind": "статья",
+     "title": "«Не обращайте внимания на человека за занавеской»",
+     "original": "Pay No Attention to the Man Behind the Curtain",
+     "authors": "Reis B.",
+     "source": "Journal of the American Psychoanalytic Association, 74(6)",
+     "date": "2026-05-18",
+     "lang": "en",
+     "url": "https://doi.org/10.1177/00030651261442465",
+     "summary": "Брюс Рейс о фантазиях пациентов и аналитиков об ИИ, о симуляции чувств и отношений, опасной для некоторых людей, и о том, что за программами стоят компании со своими целями."
     },
     {
      "kind": "статья",
@@ -50,6 +109,19 @@
      "lang": "en",
      "url": "https://doi.org/10.1521/pdps.2026.54.4.575",
      "summary": "Короткое эссе психиатра из Корнелла: ИИ всё лучше изображает эмпатию и может поддержать, но у него нет «несовершенной» человечности, телесной интуиции и творческого использования контрпереноса."
+    },
+    {
+     "kind": "статья",
+     "title": "Доннел Стерн: что значит «бессознательное» сегодня",
+     "original": "What does \"unconscious\" mean? Unformulated experience and the interpersonal field",
+     "authors": "Stern D.B.",
+     "source": "Journal of the American Psychoanalytic Association, 74(6)",
+     "date": "2026-05-08",
+     "lang": "en",
+     "url": "https://doi.org/10.1177/00030651261439044",
+     "summary": "Пленарный доклад-итог многолетней работы о неформулированном опыте. Новый поворот: глубже узнать себя чаще следствие роста, чем его причина, а меняют человека прежде всего сдвиги в межличностном поле.",
+     "retelling_basis": "аннотации статьи",
+     "retelling": "Пленарный доклад на ежегодной встрече Американской психоаналитической ассоциации Доннел Стерн использовал, чтобы подвести итог работе всей жизни над теорией неформулированного опыта и межличностного поля.\n\nПервая половина статьи излагает теорию в исходном виде: бессознательное понимается не как вытесненное готовое содержание, а как опыт, которому ещё не дана форма, прежде всего словесная.\n\nВторая половина посвящена изменениям последних лет. Фокус сместился с рефлексии в словесном языке на невербальное и на расширение или преобразование самого бытия. Теперь Стерн утверждает, что глубже узнать себя чаще бывает проявлением роста, чем его причиной: сначала должен измениться тот, кто знает, и только это изменение делает возможным новое понимание.\n\nА то, что приводит к изменению, по его нынешнему мнению, гораздо чаще, чем считалось, оказывается реляционными событиями анализа, сдвигами в межличностном поле. Центральная роль языка при этом не исчезает: Стерн сохраняет её через экспрессивистскую теорию языка Чарльза Тейлора, где язык не описывает готовый опыт, а участвует в его создании."
     },
     {
      "kind": "исследование",
@@ -393,6 +465,135 @@
     },
     {
      "kind": "новый номер",
+     "title": "Journal of the American Psychoanalytic Association, т. 74, № 6",
+     "source": "Journal of the American Psychoanalytic Association",
+     "date": "2026-11-30",
+     "lang": "en",
+     "url": "https://doi.org/10.1177/00030651261483534",
+     "summary": "Номер собран полностью: блок об ИИ (шесть статей и комментарий), пленарные доклады Доннела Стерна о неформулированном опыте и Кена Корбетта о первобытном отце, рецензии, в том числе на «Третий рейх снов» и книгу о Фрейде и нейронауке.",
+     "articles": [
+      {
+       "title": "Что значит «бессознательное»? Неформулированный опыт и межличностное поле",
+       "original": "What does \"unconscious\" mean? Unformulated experience and the interpersonal field",
+       "authors": "Stern D.B.",
+       "url": "https://doi.org/10.1177/00030651261439044"
+      },
+      {
+       "title": "Первобытный отец в родительском поле",
+       "original": "The Primal Father on the Parental Field",
+       "authors": "Corbett K.",
+       "url": "https://doi.org/10.1177/00030651261439033"
+      },
+      {
+       "title": "Введение: психоанализ и искусственный интеллект",
+       "original": "Introduction to Psychoanalysis and Artificial Intelligence",
+       "authors": "Wilson M.",
+       "url": "https://doi.org/10.1177/00030651261483534"
+      },
+      {
+       "title": "Гуманистическое основание психоаналитической практики",
+       "original": "The Humanistic Basis of Psychoanalytic Practice",
+       "authors": "Wilson M.",
+       "url": "https://doi.org/10.1177/00030651261447795"
+      },
+      {
+       "title": "«Не обращайте внимания на человека за занавеской»",
+       "original": "Pay No Attention to the Man Behind the Curtain",
+       "authors": "Reis B.",
+       "url": "https://doi.org/10.1177/00030651261442465"
+      },
+      {
+       "title": "Интерпретация, интерпретативный процесс и ИИ",
+       "original": "Interpretation, Interpretive Process, and Artificial Intelligence",
+       "authors": "Vorus N.",
+       "url": "https://doi.org/10.1177/00030651261443474"
+      },
+      {
+       "title": "Страх и промпт: ИИ, изначальная техничность и колониализм",
+       "original": "Fear and Prompting: AI, Originary Technicity, and Colonialism",
+       "authors": "Langlois M.",
+       "url": "https://doi.org/10.1177/00030651261445367"
+      },
+      {
+       "title": "ИИ-тревога, надежда и техно-сослагательность",
+       "original": "AI-Anxiety, Hope, and Techno-Subjunctivity: Expanding Psychoanalytic Identity for the AI Age",
+       "authors": "Essig T.",
+       "url": "https://doi.org/10.1177/00030651261497685"
+      },
+      {
+       "title": "Комментарий к статьям спецвыпуска об ИИ",
+       "original": "Commentary on Papers for JAPA AI Special Edition",
+       "authors": "Levy A.",
+       "url": "https://doi.org/10.1177/00030651261475975"
+      },
+      {
+       "title": "Писать материнское странное",
+       "original": "Writing the Maternal Strange",
+       "authors": "Goldstein-Love",
+       "url": "https://doi.org/10.1177/00030651251411896"
+      },
+      {
+       "title": "Марианна Гольдбергер: аналитик, ломавший шаблоны (эссе)",
+       "original": "Essay: Marianne Goldberger: A Mold-Breaking Psychoanalyst in Her Time, and Importantly, for Ours",
+       "authors": "Holmes",
+       "url": "https://doi.org/10.1177/00030651261442450"
+      },
+      {
+       "title": "Зачем я пишу: письмо как спасение",
+       "original": "Why I Write: Writing as Rescue",
+       "authors": "Berman",
+       "url": "https://doi.org/10.1177/00030651261447796"
+      },
+      {
+       "title": "«Единственное лекарство: Фрейд и нейронаука психического исцеления» (рецензия)",
+       "original": "Book Review: The Only Cure: Freud and the Neuroscience of Mental Healing",
+       "authors": "Oppenheim",
+       "url": "https://doi.org/10.1177/00030651261465283"
+      },
+      {
+       "title": "«Третий рейх снов» (рецензия)",
+       "original": "Book Review: The Third Reich of Dreams",
+       "authors": "Isaacson",
+       "url": "https://doi.org/10.1177/00030651261442463"
+      },
+      {
+       "title": "«Здесь и сейчас» французского психоанализа (рецензия)",
+       "original": "Book Review: The \"Here and Now\" of French Psychoanalysis",
+       "authors": "Jaron",
+       "url": "https://doi.org/10.1177/00030651261461525"
+      },
+      {
+       "title": "«Родительство и иммиграция в психоанализе» (рецензия)",
+       "original": "Book Review: Parenthood and Immigration in Psychoanalysis",
+       "authors": "Shibley",
+       "url": "https://doi.org/10.1177/00030651261461200"
+      },
+      {
+       "title": "«Как это кончается» Теодора Джейкобса (рецензия)",
+       "original": "Book Review: The Way It Ends",
+       "authors": "Goldberg",
+       "url": "https://doi.org/10.1177/00030651261452965"
+      }
+     ]
+    },
+    {
+     "kind": "новая статья",
+     "title": "Journal of the American Psychoanalytic Association (онлайн)",
+     "source": "Journal of the American Psychoanalytic Association",
+     "date": "2026-12",
+     "lang": "en",
+     "url": "https://doi.org/10.1177/00030651261500916",
+     "articles": [
+      {
+       "title": "Хватка призрака: когда кризис середины жизни начинается у чернокожих мальчиков рано",
+       "original": "The Specter's Hold: When Midlife Crisis Begins Early for Black Boys and Adolescents",
+       "authors": "Mason M.",
+       "url": "https://doi.org/10.1177/00030651261500916"
+      }
+     ]
+    },
+    {
+     "kind": "новый номер",
      "title": "Psychodynamic Psychiatry, т. 54, № 4",
      "source": "Psychodynamic Psychiatry",
      "date": "2026-12",
@@ -577,35 +778,6 @@
        "original": "Breton's \"Mouth of Shadows\": melancholia, trauma, dissociation, and surrealist automatism",
        "authors": "Kaushall J.",
        "url": "https://doi.org/10.1057/s41282-026-00701-w"
-      }
-     ]
-    },
-    {
-     "kind": "новые статьи",
-     "title": "Journal of the American Psychoanalytic Association",
-     "source": "Journal of the American Psychoanalytic Association",
-     "date": "2026-11-30",
-     "lang": "en",
-     "url": "https://doi.org/10.1177/00030651261483534",
-     "summary": "Спецвыпуск об искусственном интеллекте (т. 74, № 6) и статья о «кризисе середины жизни», который у чернокожих мальчиков начинается в детстве.",
-     "articles": [
-      {
-       "title": "Введение: психоанализ и искусственный интеллект",
-       "original": "Introduction to Psychoanalysis and Artificial Intelligence",
-       "authors": "Wilson M.",
-       "url": "https://doi.org/10.1177/00030651261483534"
-      },
-      {
-       "title": "Комментарий к статьям спецвыпуска JAPA об ИИ",
-       "original": "Commentary on Papers for JAPA AI Special Edition",
-       "authors": "Levy A.",
-       "url": "https://doi.org/10.1177/00030651261475975"
-      },
-      {
-       "title": "Хватка призрака: когда кризис середины жизни начинается у чернокожих мальчиков рано",
-       "original": "The Specter's Hold: When Midlife Crisis Begins Early for Black Boys and Adolescents",
-       "authors": "Mason M.",
-       "url": "https://doi.org/10.1177/00030651261500916"
       }
      ]
     },
@@ -860,6 +1032,15 @@
     },
     {
      "kind": "конференция",
+     "title": "«Тревога и симптом и ИИ»",
+     "source": "«Эти Ваши анализы»",
+     "date": "5–6 декабря",
+     "lang": "ru",
+     "url": "https://psychoanalysvash.tilda.ws/trevogaii",
+     "summary": "Пятая международная онлайн-конференция: 17 докладчиков о том, как искусственный интеллект влияет на симптом, субъектность и аналитический процесс. Начало в 11:00 по Москве, есть запись."
+    },
+    {
+     "kind": "конференция",
      "title": "Mare Internum: «Другие берега. Психоанализ и опыт миграции»",
      "source": "Mare Internum",
      "date": "12 декабря",
@@ -930,5 +1111,5 @@
    ]
   }
  ],
- "post": "<b>Психоанализ за неделю</b>  ·  <i>№ 3, 28 ноября – 4 декабря</i>\n\n<i>Психоанализ и машина: JAPA выпускает номер об искусственном интеллекте, а терапевты выясняют, чем они всё-таки незаменимы.</i>\n\n🔬 <b>Наука</b>\n<blockquote expandable><b><a href=\"https://doi.org/10.1177/00030651261475975\">ИИ на кушетке</a></b>. Спецвыпуск JAPA: машина умеет формулировать, но может ли она встретиться? Комментатор спорит с коллегами. <a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3#r-2026-12-04-1\">Пересказ</a>\n\n<b><a href=\"https://doi.org/10.1037/pst0000652\">Терапия под рассказ пациента</a></b>. Если объяснение депрессии совпадает с методом, улучшение заметно сильнее. <a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3#r-2026-12-04-4\">Пересказ</a>\n\n<b><a href=\"https://doi.org/10.1057/s11231-026-09581-6\">Контрперенос и блуждающий нерв</a></b>. Вместе с Порджесом: сжатие в груди аналитика как сигнал о пациенте. <a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3#r-2026-12-04-6\">Пересказ</a></blockquote>\n\n🧠 <b>Мозг и психика</b>\n<blockquote expandable><b><a href=\"https://doi.org/10.3389/fnbeh.2026.1975075\">Мозг пугается раньше нас</a></b>. Миндалина отвечает на эмоцию до того, как мы её осознали. <a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3#r-2026-12-04-14\">Пересказ</a>\n\n<b><a href=\"https://doi.org/10.1521/pdps.2026.54.4.690\">Что TFP и MBT меняют в мозге</a></b>. Систематический обзор по пограничному расстройству. <a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3#r-2026-12-04-13\">Пересказ</a>\n\n<b><a href=\"https://doi.org/10.1016/j.bas.2026.107742\">Боль уходит, сны светлеют</a></b>. После операции на позвоночнике меньше кошмаров.</blockquote>\n\n📚 <b>Свежие номера журналов</b>\n<blockquote expandable>За неделю 68 новых статей в 15 журналах. Главное:\n\n<b><a href=\"https://doi.org/10.3917/rfp.903.0013\">Revue française de psychanalyse</a></b>. Номер о беспомощности и досье о Мари Бонапарт: её анализ у Фрейда день за днём.\n\n<b><a href=\"https://doi.org/10.1521/pdps.2026.54.4.575\">Psychodynamic Psychiatry</a></b>. ИИ, новое PDM-3 и подростковая ложь.</blockquote>\n\n🏛 <b>Сообщество</b>\n<blockquote expandable><b><a href=\"https://thejap.org/the-michael-fordham-prize/fordham-prize-winner-2026\">Премия Фордхэма — Калшеду</a></b>. За статью о ярости и ненависти в аналитическом поле.</blockquote>\n\n📍 <b>По-русски</b>\n<blockquote expandable><b><a href=\"https://mare-internum.tilda.ws/conference\">«Другие берега»</a></b>. Психоанализ и опыт миграции, 12 декабря, онлайн, бесплатно.\n\n<b><a href=\"https://psyconf.org/\">«Языки психоанализа»</a></b>. 4–6 декабря, Стамбул.</blockquote>\n\n🎧 <b>Подкасты и видео</b>\n<blockquote expandable><b><a href=\"https://www.youtube.com/watch?v=0HtXoKg00-8\">Нейроразнообразие</a></b>. APsA о модном слове и о том, что за ним.\n\n<b><a href=\"https://podcasters.spotify.com/pod/show/thisjungianlifepodcast/episodes/Grotesque-Dreams-When-the-Unconscious-Gets-Weird-e3tf6no\">Гротескные сны</a></b>. This Jungian Life о том, зачем психике странное.</blockquote>\n\n🎞 <b>Культура</b>\n<blockquote expandable><b><a href=\"https://thefreudmuseum.podbean.com/e/study-freud-museum-london-audio-guide-russian/\">Музей Фрейда заговорил по-русски</a></b>. Аудиогид по дому в Хэмпстеде, комната за комнатой.</blockquote>\n\n📖 <b><a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3\">Все 27 материалов и 68 новых статей в журнале</a></b>"
+ "post": "<b>Психоанализ за неделю</b>  ·  <i>№ 3, 28 ноября – 4 декабря</i>\n\n<i>Психоанализ и машина: JAPA выпускает номер об искусственном интеллекте, а терапевты выясняют, чем они всё-таки незаменимы.</i>\n\n🔬 <b>Наука</b>\n<blockquote expandable><b><a href=\"https://doi.org/10.1177/00030651261475975\">ИИ на кушетке</a></b>. Спецвыпуск JAPA: машина умеет формулировать, но может ли она встретиться? Комментатор спорит с коллегами. <a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3#r-2026-12-04-1\">Пересказ</a>\n\n<b><a href=\"https://doi.org/10.1037/pst0000652\">Терапия под рассказ пациента</a></b>. Если объяснение депрессии совпадает с методом, улучшение заметно сильнее. <a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3#r-2026-12-04-10\">Пересказ</a>\n\n<b><a href=\"https://doi.org/10.1057/s11231-026-09581-6\">Контрперенос и блуждающий нерв</a></b>. Вместе с Порджесом: сжатие в груди аналитика как сигнал о пациенте. <a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3#r-2026-12-04-12\">Пересказ</a></blockquote>\n\n🧠 <b>Мозг и психика</b>\n<blockquote expandable><b><a href=\"https://doi.org/10.3389/fnbeh.2026.1975075\">Мозг пугается раньше нас</a></b>. Миндалина отвечает на эмоцию до того, как мы её осознали. <a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3#r-2026-12-04-20\">Пересказ</a>\n\n<b><a href=\"https://doi.org/10.1521/pdps.2026.54.4.690\">Что TFP и MBT меняют в мозге</a></b>. Систематический обзор по пограничному расстройству. <a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3#r-2026-12-04-19\">Пересказ</a>\n\n<b><a href=\"https://doi.org/10.1016/j.bas.2026.107742\">Боль уходит, сны светлеют</a></b>. После операции на позвоночнике меньше кошмаров.</blockquote>\n\n📚 <b>Свежие номера журналов</b>\n<blockquote expandable>За неделю 83 новых статей в 16 журналах. Главное:\n\n<b><a href=\"https://doi.org/10.3917/rfp.903.0013\">Revue française de psychanalyse</a></b>. Номер о беспомощности и досье о Мари Бонапарт: её анализ у Фрейда день за днём.\n\n<b><a href=\"https://doi.org/10.1177/00030651261483534\">JAPA, т. 74, № 6</a></b>. Шесть статей об ИИ и пленарный доклад Доннела Стерна о неформулированном опыте.</blockquote>\n\n🏛 <b>Сообщество</b>\n<blockquote expandable><b><a href=\"https://thejap.org/the-michael-fordham-prize/fordham-prize-winner-2026\">Премия Фордхэма — Калшеду</a></b>. За статью о ярости и ненависти в аналитическом поле.</blockquote>\n\n📍 <b>По-русски</b>\n<blockquote expandable><b><a href=\"https://psychoanalysvash.tilda.ws/trevogaii\">«Другие берега»</a></b>. Психоанализ и опыт миграции, 12 декабря, онлайн, бесплатно.\n\n<b><a href=\"https://psyconf.org/\">«Языки психоанализа»</a></b>. 4–6 декабря, Стамбул.</blockquote>\n\n🎧 <b>Подкасты и видео</b>\n<blockquote expandable><b><a href=\"https://www.youtube.com/watch?v=0HtXoKg00-8\">Нейроразнообразие</a></b>. APsA о модном слове и о том, что за ним.\n\n<b><a href=\"https://podcasters.spotify.com/pod/show/thisjungianlifepodcast/episodes/Grotesque-Dreams-When-the-Unconscious-Gets-Weird-e3tf6no\">Гротескные сны</a></b>. This Jungian Life о том, зачем психике странное.</blockquote>\n\n🎞 <b>Культура</b>\n<blockquote expandable><b><a href=\"https://thefreudmuseum.podbean.com/e/study-freud-museum-london-audio-guide-russian/\">Музей Фрейда заговорил по-русски</a></b>. Аудиогид по дому в Хэмпстеде, комната за комнатой.</blockquote>\n\n📖 <b><a href=\"https://konyaginaan.github.io/chtotonapsy/issue/2026-12-04/?utm_source=telegram&utm_medium=post&utm_campaign=issue-3\">Все 34 материалов и 83 новых статей в журнале</a></b>"
 }
