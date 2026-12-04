@@ -21,6 +21,10 @@ const issueHref = (id) => `${B}/issue/${id}/`;
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// Короткие слова (союзы, предлоги: «и», «в», «на») не оставляем висеть в конце строки:
+// неразрывный пробел привязывает их к следующему слову.
+const tx = (s) => esc(s).replace(/(^|[\s(«]|&nbsp;)([А-Яа-яЁёA-Za-z]{1,2}) (?=\S)/g, "$1$2&nbsp;")
+  .replace(/(^|[\s(«]|&nbsp;)([А-Яа-яЁёA-Za-z]{1,2}) (?=\S)/g, "$1$2&nbsp;");
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? esc(u) : "#");
 
 function parts(iso) {
@@ -364,7 +368,7 @@ function retellingHtml(it, key, uid, meta) {
   const paras = String(it.retelling).split(/\n\s*\n/).map((p) => `<p>${esc(p.trim())}</p>`).join("");
   return `<div hidden class="rtx" id="t-${uid}"><div style="--c:var(--${key})">
 <div class="meta">${meta}</div>
-<h3>${esc(it.title)}</h3>
+<h3>${tx(it.title)}</h3>
 ${it.original || it.authors ? `<p class="orig">${[it.authors, it.original && `«${it.original}»`].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
 <div class="nb">${paras}</div>
 <div class="nf"><span>Пересказ по ${esc(it.retelling_basis || "аннотации")}</span><a href="${safeUrl(it.url)}" target="_blank" rel="noopener">Оригинал ↗</a></div>
@@ -381,7 +385,7 @@ function itemHtml(it, key, issue, uid, showFrom) {
   ].filter(Boolean).join("");
   return `<article class="item" style="--c:var(--${key})">
 <div class="meta">${meta}</div>
-<h3><a href="${safeUrl(it.url)}" target="_blank" rel="noopener">${esc(it.title)}<span class="ext">↗</span></a></h3>
+<h3><a href="${safeUrl(it.url)}" target="_blank" rel="noopener">${tx(it.title)}<span class="ext">↗</span></a></h3>
 ${it.authors || it.original ? `<p class="authors">${[it.authors, it.original && `«${it.original}»`].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
 ${it.summary ? `<p class="sum">${esc(it.summary)}</p>` : ""}
 ${Array.isArray(it.articles) && it.articles.length ? `<ul class="arts">${it.articles.map((a) =>
@@ -400,8 +404,8 @@ export function renderIndex(issues, env) {
   const feat = last ? `<section class="wrap"><div class="feat">
 <a class="cv" href="${issueHref(last.id)}">${last.theme && last.theme.art ? `<span class="bg" style="background-image:url('${B}/assets/issues/${esc(last.id)}-900.webp')"></span>` : ""}<img src="${B}/cover/${esc(last.id)}.jpg" alt="Обложка выпуска № ${last.number}" onerror="this.parentNode.style.display='none'"></a>
 <div class="tx"><div class="over">Свежий выпуск · № ${last.number} · ${esc(period(last.period_from, last.period_to))}</div>
-<h2><a href="${issueHref(last.id)}">${esc(last.title)}</a></h2>
-<p class="lead">${esc(last.lead)}</p>
+<h2><a href="${issueHref(last.id)}">${tx(last.title)}</a></h2>
+<p class="lead">${tx(last.lead)}</p>
 <div class="chips">${sorted(last.sections).map((s) =>
   `<a class="chip" style="--c:var(--${s.key})" href="${issueHref(last.id)}#${s.key}"><img class="em" src="${em(s.key)}" alt="">${esc(SECTIONS[s.key].short)} · ${s.items.length}</a>`).join("")}</div>
 <a class="btn" href="${issueHref(last.id)}">Читать выпуск →</a></div>
@@ -434,7 +438,7 @@ ${items.length ? `<div class="tools"><input class="search" type="search" placeho
 <aside><div class="sticky">
 <div class="h-sec"><h2>Выпуски</h2></div>
 <ul class="issues">${issues.map((is) => `<li><a href="${issueHref(is.id)}"><img src="${B}/cover/${esc(is.id)}.jpg" alt="" loading="lazy">
-<div><div class="n">№ ${is.number}</div><div class="t">${esc(is.title)}</div>
+<div><div class="n">№ ${is.number}</div><div class="t">${tx(is.title)}</div>
 <div class="d">${esc(period(is.period_from, is.period_to))}</div></div></a></li>`).join("") || `<li class="empty">Пока пусто</li>`}</ul>
 <div class="about"><div class="ems">${ORDER.map((k) => `<img src="${em(k)}" alt="">`).join("")}</div><b>Как собирается обзор.</b> Каждую неделю мы просматриваем три десятка психоаналитических журналов, научные базы, подкасты и видеоканалы, сайты обществ, издательства и прессу. В обзор попадает только то, что можно открыть и проверить по ссылке; англоязычные материалы мы пересказываем по-русски.</div>
 </div></aside>
@@ -499,8 +503,8 @@ ${issue.status === "draft" ? `<div class="draft">Черновик — ещё н�
 <header class="ihead">
 <a class="back" href="${B}/">← Все выпуски и материалы</a>
 <div class="over">Выпуск № ${issue.number} · ${esc(period(issue.period_from, issue.period_to))}</div>
-<h1>${esc(issue.title)}</h1>
-${issue.lead ? `<p class="lead">${esc(issue.lead)}</p>` : ""}
+<h1>${tx(issue.title)}</h1>
+${issue.lead ? `<p class="lead">${tx(issue.lead)}</p>` : ""}
 <nav class="toc">${secs.map((s) =>
   `<a class="chip" style="--c:var(--${s.key})" href="#${s.key}"><img class="em" src="${em(s.key)}" alt="">${esc(SECTIONS[s.key].title)} · ${s.items.length}</a>`).join("")}</nav>
 <button class="allsw" type="button">Развернуть все разделы</button>
@@ -526,8 +530,8 @@ ${s.items.map((it) => itemHtml(it, s.key, issue, uids.get(it), false)).join("")}
 </script>
 </div>
 ${prev || next ? `<nav class="inav">
-${prev ? `<a href="${issueHref(prev.id)}"><div class="over">← Предыдущий</div><div class="t">${esc(prev.title)}</div></a>` : ""}
-${next ? `<a class="r" href="${issueHref(next.id)}"><div class="over">Следующий →</div><div class="t">${esc(next.title)}</div></a>` : ""}
+${prev ? `<a href="${issueHref(prev.id)}"><div class="over">← Предыдущий</div><div class="t">${tx(prev.title)}</div></a>` : ""}
+${next ? `<a class="r" href="${issueHref(next.id)}"><div class="over">Следующий →</div><div class="t">${tx(next.title)}</div></a>` : ""}
 </nav>` : `<div style="height:60px"></div>`}
 </div>`;
   return layout({

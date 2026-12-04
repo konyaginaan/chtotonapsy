@@ -6,7 +6,7 @@
 Номер выпуска передаётся вторым аргументом (по умолчанию берётся поле number из JSON или 1).
 Снимок делает headless Chrome, шрифты — Google Fonts, как в журнале.
 """
-import html, json, subprocess, sys, tempfile
+import html, re, json, subprocess, sys, tempfile
 from pathlib import Path
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -46,7 +46,7 @@ def page(d, number):
     chips = "".join(
         f'<span class="chip"><i style="background:{c}"></i>{name} · {counts[k]}</span>'
         for k, name, c in SECTIONS if counts.get(k))
-    title = e(d["title"])
+    title = re.sub(r"(^|\s)([А-Яа-яЁёA-Za-z]{1,2}) (?=\S)", "\\1\\2&nbsp;", e(d["title"]))
     theme = d.get("theme") or {}
     bg, shade = background(d["id"]), rgb(theme.get("shade"), "#10181a")
     size = 96 if len(d["title"]) <= 28 else 80 if len(d["title"]) <= 44 else 66
