@@ -477,6 +477,14 @@ function themeStyle(issue) {
   if (t.accent_dark) rules.push(`@media (prefers-color-scheme:dark){:root{--accent:${t.accent_dark};--accent-ink:color-mix(in srgb,${t.accent_dark} 85%,#fff)}}`);
   if (t.art) rules.push(`.ihero{background-image:url("${B}/assets/issues/${id}.webp")}@media (max-width:900px){.ihero{background-image:url("${B}/assets/issues/${id}-900.webp")}}`);
   if (t.shade) rules.push(`.ihero:before{background:linear-gradient(90deg,${t.shade}e6,${t.shade}99 50%,${t.shade}26)}`);
+  // На телефоне шапка узкая и высокая: cover обрезал бы картинку до полоски. Поэтому картинка
+  // целиком лентой сверху (16:9 = 56.25vw), а текст — ниже, на тёмном фоне в тон.
+  if (t.art) {
+    const sh = t.shade || "#1c2729";
+    rules.push(`@media (max-width:560px){.ihero{background:${sh} url("${B}/assets/issues/${id}-900.webp") center top/100% auto no-repeat}` +
+      `.ihero:before{background:linear-gradient(180deg,${sh}00 calc(56.25vw - 28px),${sh} calc(56.25vw + 2px))}` +
+      `.ihead{padding-top:calc(56.25vw + 8px)}.ihead .over{margin-top:18px}}`);
+  }
   return `<style>${rules.join("")}</style>`;
 }
 
