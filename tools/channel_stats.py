@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""История и аналитика канала @chtotonapsy в базе Obsidian «Клодик».
+"""История и аналитика канала @chtotonapsy в Саду (Obsidian), проект «Канал @chtotonapsy».
 
-    python3 -I tools/channel_stats.py [путь к базе]   (по умолчанию ~/Desktop/Клодик)
+    python3 -I tools/channel_stats.py [путь к базе]   (по умолчанию ~/Сад/Инфраструктура)
 
 Читает публичную ленту t.me/s/chtotonapsy (просмотры и реакции; пересылки публично не видны)
 и пишет в базу:
-  Канал/История постов.md          — все посты, свежие сверху, с типом, просмотрами, реакциями;
+  Канал/История постов.md          — все посты по типам (свежие сверху), ссылки на посты, просмотры, реакции;
   Канал/Аналитика/Срез ГГГГ-ММ-ДД.md — сводка по типам, дням недели, топ постов;
   Канал/Данные/срезы.csv          — просмотры и реакции каждого поста на дату среза (для динамики).
 Выводы словами в срезы не пишутся — их добавляет человек или Claude поверх цифр.
@@ -16,7 +16,7 @@ from collections import defaultdict
 from pathlib import Path
 
 CH = "chtotonapsy"
-VAULT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / "Desktop" / "Клодик"
+VAULT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / "Сад" / "Инфраструктура"
 DAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
 
 
@@ -89,16 +89,41 @@ def first_line(t, n=90):
     return (t[:n].rsplit(" ", 1)[0] + "…") if len(t) > n else (t or "—")
 
 
-def main():
-    posts = scrape()
-    today = datetime.date.today().isoformat()
-    base = VAULT / "Канал"
-    (base / "Аналитика").mkdir(parents=True, exist_ok=True)
-    (base / "Данные").mkdir(parents=True, exist_ok=True)
+# Порядок разделов в «Истории постов»: сначала полезное, «личное» и пустые — в конце.
+KINDS = ["конспект или файл", "инструменты и ИИ", "мысль о теории", "обзор недели", "книжный клуб",
+         "анонс встречи", "исследование или случай", "личное и прочее", "без текста"]
 
-    rows = "\n".join(
-        f"| [{p['id']}](https://t.me/{CH}/{p['id']}) | {p['date']} | {kind(p)} | {p['views']} | {p['react']} | {first_line(p['text'])} |"
-        for p in posts)
+
+def md_text(t):
+    """Текст для ссылки в ячейке таблицы: без |, скобок и разметки, которые ломают таблицу или ссылку."""
+    t = t.replace("\\", "/").replace("|", "/")
+    return re.sub(r"([\[\]*_`<>#~=$^])", r"\\\1", t)
+
+
+def posts_word(n):
+    """27 постов, 71 пост, 4 поста."""
+    w = "пост" if n % 10 == 1 and n % 100 != 11 else "поста" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "постов"
+    return f"{n} {w}"
+
+
+def write_history(posts, base, today):
+    """История постов.md: оглавление по типам и по разделу на тип, свежие сверху, начало текста — ссылка на пост."""
+    by = defaultdict(list)
+    for p in posts:
+        by[kind(p)].append(p)
+    kinds = [k for k in KINDS if by[k]] + sorted(k for k in by if k not in KINDS)
+    head = {k: f"{k[0].upper()}{k[1:]} ({len(by[k])})" for k in kinds}
+    toc = " · ".join(f"[[#{head[k]}|{k[0].upper()}{k[1:]}]] {len(by[k])}" for k in kinds)
+    parts = []
+    for k in kinds:
+        rows = []
+        for p in sorted(by[k], key=lambda p: -p["id"]):
+            label = first_line(p["text"]) if p["text"] else f"{p['media'] or 'пост'} без текста, №{p['id']}"
+            rows.append(f"| [{md_text(label)}](https://t.me/{CH}/{p['id']}) | {p['date']} | {p['views']} | {p['react']} |")
+        # Свёрнутая плашка: таблица раскрывается по нажатию на заголовок плашки.
+        table = ["| Пост | Дата | Просмотры | Реакции |", "|---|---|---|---|"] + rows
+        parts.append(f"## {head[k]}\n\n> [!note]- {posts_word(len(rows))} — раскрыть\n" + "\n".join("> " + r for r in table))
+    body = "\n\n".join(parts)
     (base / "История постов.md").write_text(f"""---
 обновлено: {today}
 cssclasses: [klodik]
@@ -106,12 +131,22 @@ cssclasses: [klodik]
 # История постов @{CH}
 
 > [!цифры] {len(posts)} постов · обновлено {today}
-> Свежие сверху. Обновляется скриптом `tools/channel_stats.py` (проект chtotonapsy), обычно по пятницам. Пересылки публично не видны, есть только просмотры и реакции. Разбор цифр — в срезах, см. [[Канал — хаб]].
+> По типам, таблицы свёрнуты — нажмите, чтобы раскрыть; внутри типа свежие сверху, начало текста — ссылка на пост. Обновляется скриптом `tools/channel_stats.py` (проект chtotonapsy), обычно по пятницам. Пересылки публично не видны, есть только просмотры и реакции. Разбор цифр — в срезах, см. [[Канал — хаб]].
 
-| Пост | Дата | Тип | Просмотры | Реакции | Начало текста |
-|---|---|---|---|---|---|
-{rows}
+**Типы:** {toc}
+
+{body}
 """, encoding="utf-8")
+
+
+def main():
+    posts = scrape()
+    today = datetime.date.today().isoformat()
+    base = VAULT / "Проекты" / "Канал @chtotonapsy"
+    (base / "Аналитика").mkdir(parents=True, exist_ok=True)
+    (base / "Данные").mkdir(parents=True, exist_ok=True)
+
+    write_history(posts, base, today)
 
     # Сырые цифры всех срезов; повторный запуск в тот же день заменяет строки этого дня.
     csv_path = base / "Данные" / "срезы.csv"
@@ -163,18 +198,22 @@ cssclasses: [klodik]
 > - Лучше всего работает тип «**{best}**».
 
 ## Реакции по типам постов
-```mermaid
+```dataviewjs
+await dv.view("Шаблоны/scripts/график", `
 xychart-beta
   title "Медиана реакций на пост"
   x-axis [{bars}]
   y-axis "реакции"
   bar [{vals}]
+`)
 ```
 
-```mermaid
+```dataviewjs
+await dv.view("Шаблоны/scripts/график", `
 pie showData
   title Все реакции за год по типам
 {pie}
+`)
 ```
 
 | Тип | Постов | Медиана реакций | Максимум | Медиана просмотров | Реакций на 100 просмотров |
@@ -182,12 +221,14 @@ pie showData
 {types}
 
 ## Дни недели
-```mermaid
+```dataviewjs
+await dv.view("Шаблоны/scripts/график", `
 xychart-beta
   title "Медиана реакций по дням публикации"
   x-axis [пн, вт, ср, чт, пт, сб, вс]
   y-axis "реакции"
   bar [{dvals}]
+`)
 ```
 Число постов по дням: {days}
 

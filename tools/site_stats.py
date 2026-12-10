@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Статистика журнала из Яндекс Метрики → заметка в базе Obsidian «Клодик».
+"""Статистика журнала из Яндекс Метрики → заметка в Саду (Obsidian), проект «Канал @chtotonapsy».
 
     python3 -I tools/site_stats.py [дней=7] [путь к базе]
 
@@ -16,7 +16,7 @@ COUNTER = 114414582
 GOALS = {"retelling": (686785100, "открыли пересказ"), "section": (686785117, "развернули раздел"),
          "source": (686785119, "перешли к первоисточнику"), "telegram": (686785120, "перешли в канал")}
 DAYS = int(sys.argv[1]) if len(sys.argv) > 1 else 7
-VAULT = Path(sys.argv[2]) if len(sys.argv) > 2 else Path.home() / "Desktop" / "Клодик"
+VAULT = Path(sys.argv[2]) if len(sys.argv) > 2 else Path.home() / "Сад" / "Инфраструктура"
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -88,7 +88,7 @@ def main():
     goal_rows = "\n".join(f"| {label} | {n(v)} | {n(100 * float(v) / max(1, float(visits)))}% |"
                           for (gid, label), v in zip(GOALS.values(), goals))
     src_rows = "\n".join(f"| {d[0]} | {n(m[0])} |" for d, m in src) or "| — | 0 |"
-    pie = "\n".join(f'    "{d[0]}" : {n(m[0])}' for d, m in src if float(m[0]) > 0)
+    pie = "\n".join(f'    "{d[0].replace(chr(96), chr(39)).replace(chr(34), chr(39))}" : {n(m[0])}' for d, m in src if float(m[0]) > 0)
     utm_rows = "\n".join(f"| {d[0]} | {n(m[0])} |" for d, m in utm if d[0] not in ("—", None)) or "| — | — |"
     page_rows = "\n".join(f"| {d[0]} | {n(m[0])} |" for d, m in pages) or "| — | 0 |"
     ret = [(names.get(d[1], d[1]), m[0]) for d, m in params if d[0] == "uid"]
@@ -96,7 +96,7 @@ def main():
     ret_rows = "\n".join(f"| {t} | {n(v)} |" for t, v in ret[:15]) or "| пока никто | — |"
     sec_rows = "\n".join(f"| {t} | {n(v)} |" for t, v in sec) or "| пока никто | — |"
 
-    out = VAULT / "Канал" / "Сайт"
+    out = VAULT / "Проекты" / "Канал @chtotonapsy" / "Сайт"
     out.mkdir(parents=True, exist_ok=True)
     (out / f"Сайт {today}.md").write_text(f"""---
 дата: {today}
@@ -110,10 +110,12 @@ cssclasses: [klodik]
 > - В среднем **{n(depth)}** страницы за визит, **{n(float(dur) / 60)}** мин на сайте, отказов **{n(bounce)}%**.
 
 ## Откуда приходят
-```mermaid
+```dataviewjs
+await dv.view("Шаблоны/scripts/график", `
 pie showData
   title Визиты по источникам
 {pie or '    "нет данных" : 1'}
+`)
 ```
 
 | Источник | Визиты |
