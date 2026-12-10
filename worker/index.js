@@ -1,7 +1,7 @@
 /* «Что-то на психоаналитическом» — еженедельный обзор.
  *
  * Один воркер:
- *   - журнал: / (все выпуски и все материалы с поиском) и /issue/<id>;
+ *   - журнал: / (все выпуски и все материалы с поиском), /issue/<id> и /r/<id>-<название> (пересказы);
  *   - POST /api/draft — задача по расписанию на маке присылает готовый выпуск,
  *     бот пересылает пост владельцу в личку с кнопками;
  *   - POST /webhook — нажатие «Опубликовать»/«Отклонить» (только от владельца);
@@ -22,7 +22,7 @@
  *   GITHUB_TOKEN    — токен с доступом к репозиторию журнала, чтобы запустить пересборку.
  */
 
-import { renderIndex, renderIssue, renderNotFound, SECTIONS } from "./render.js";
+import { renderIndex, renderIssue, renderNotFound, renderRetelling, retellingPages, SECTIONS } from "./render.js";
 
 const TZ = "Asia/Nicosia";
 
@@ -58,6 +58,8 @@ export default {
       if (p === "/") return html(renderIndex(await publishedIssues(env), onWorker(env)));
       const m = p.match(/^\/issue\/(\d{4}-\d{2}-\d{2})\/?$/);
       if (m) return await issuePage(env, m[1]);
+      const rp = p.match(/^\/r\/((\d{4}-\d{2}-\d{2})-[a-z0-9-]+)\/?$/);
+      if (rp) return await retellingPage(env, rp[2], rp[1]);
       return html(renderNotFound(onWorker(env)), 404);
     } catch (e) {
       console.error("unhandled", e && (e.stack || e.message));
@@ -178,12 +180,22 @@ async function issuePage(env, id) {
   return res;
 }
 
+// Страница пересказа на воркере (закрыта от индексации, как и весь воркер) — для предпросмотра.
+async function retellingPage(env, id, slug) {
+  const x = await loadIssue(env, id);
+  const page = x && x.issue.status === "published" && retellingPages(x.issue).find((r) => r.slug === slug);
+  if (!page) return html(renderNotFound(onWorker(env)), 404);
+  x.issue.cover = await coverUrl(env, id);
+  return html(renderRetelling(x.issue, page, onWorker(env)));
+}
+
 // Всё для статической копии на GitHub Pages: готовые страницы и адреса обложек.
 async function exportSite(env) {
   const v = onPages(env);
   const issues = await publishedIssues(env);
   const files = { "index.html": renderIndex(issues, v), "404.html": renderNotFound(v) };
   const covers = {};
+  const urls = []; // [адрес, lastmod] для sitemap.xml
   for (const { id } of issues) {
     const x = await loadIssue(env, id);
     const cover = await coverUrl(env, id);
@@ -192,11 +204,19 @@ async function exportSite(env) {
       x.issue.cover = `${env.PUBLIC_URL}/cover/${id}.jpg`;
     }
     files[`issue/${id}/index.html`] = renderIssue(x.issue, x, v);
+    const day = (x.issue.published_at || "").slice(0, 10);
+    urls.push([publicUrl(env, id), day]);
+    // Отдельные страницы пересказов этого выпуска.
+    for (const page of retellingPages(x.issue)) {
+      files[`r/${page.slug}/index.html`] = renderRetelling(x.issue, page, v);
+      urls.push([`${env.PUBLIC_URL}/r/${page.slug}/`, day]);
+    }
   }
-  const urls = [`${env.PUBLIC_URL}/`, ...issues.map((is) => publicUrl(env, is.id))];
+  const newest = urls.reduce((d, [, l]) => (l > d ? l : d), "");
   files["sitemap.xml"] = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u, i) => `<url><loc>${u}</loc>${i ? `<lastmod>${(issues[i - 1].published_at || "").slice(0, 10)}</lastmod>` : ""}</url>`).join("\n")}
+<url><loc>${env.PUBLIC_URL}/</loc>${newest ? `<lastmod>${newest}</lastmod>` : ""}</url>
+${urls.map(([u, l]) => `<url><loc>${u}</loc>${l ? `<lastmod>${l}</lastmod>` : ""}</url>`).join("\n")}
 </urlset>
 `;
   files["robots.txt"] = `User-agent: *\nAllow: /\n\nSitemap: ${env.PUBLIC_URL}/sitemap.xml\n`;

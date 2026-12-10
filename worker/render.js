@@ -56,6 +56,32 @@ const flat = (issue) => {
   return sorted(issue.sections).flatMap((s) => s.items.map((it) => ({ it, key: s.key, uid: `${issue.id}-${++n}` })));
 };
 
+// Отдельные страницы пересказов (/r/<выпуск>-<название транслитом>/) — для поисковиков.
+// Страницу получает пересказ не короче MIN_WORDS слов. Адрес зависит только от даты выпуска
+// и названия, поэтому не меняется, если в выпуске переставят материалы.
+const MIN_WORDS = 120;
+const TR = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l",
+  м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch",
+  ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya" };
+const translit = (s) => String(s || "").toLowerCase().replace(/./gu, (c) => TR[c] ?? c)
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const words = (s) => String(s || "").trim().split(/\s+/).filter(Boolean).length;
+const SLUG = new WeakMap(); // материал → адрес его страницы (заполняет retellingPages)
+// [{it, key, uid, slug}] — пересказы выпуска, у которых есть своя страница.
+export function retellingPages(issue) {
+  const seen = new Set();
+  return flat(issue).filter(({ it }) => it.retelling && words(it.retelling) >= MIN_WORDS).map((x) => {
+    let base = translit(x.it.title);
+    if (base.length > 64) base = base.slice(0, 64).replace(/-[^-]*$/, "");
+    let slug = `${issue.id}-${base || x.uid.split("-").pop()}`, k = 2;
+    while (seen.has(slug)) slug = `${issue.id}-${base}-${k++}`;
+    seen.add(slug);
+    SLUG.set(x.it, slug);
+    return { ...x, slug };
+  });
+}
+const rHref = (slug) => `${B}/r/${slug}/`;
+
 const FONTS = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Manrope:wght@500;600;700&display=swap";
 
 const CSS = `
@@ -323,6 +349,28 @@ dialog.note::backdrop{background:rgba(16,24,26,.55);backdrop-filter:blur(5px)}
 .nf a{color:var(--accent);text-decoration:none}
 .nf a:hover{text-decoration:underline}
 
+/* страница пересказа */
+.rhead{padding:110px 0 120px}
+.rhero h1{font-size:clamp(36px,5.2vw,62px);line-height:1.02}
+.rhero .lead{font-size:17px}
+.rpage{padding-top:40px}
+.rpage .meta{margin-bottom:22px}
+.rpage .nb p{margin:0 0 16px;font-size:18px;line-height:1.75}
+.rpage .nb p:first-child::first-letter{font:500 3.4em/.8 "Cormorant Garamond",serif;float:left;margin:6px 10px 0 0;color:var(--accent)}
+.sub{margin:40px 0 0;padding:28px 30px 30px;background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:4px}
+.sub p{margin:10px 0 0;font:500 25px/1.25 "Cormorant Garamond",Georgia,serif}
+.sub .cta{margin-top:22px}
+.btn.line{background:transparent;border-color:var(--ink);color:var(--ink)}
+.btn.line:before{background:var(--ink)}
+.btn.line:hover,.btn.line:focus-visible{color:var(--paper)}
+.more-r{margin-top:48px}
+.more-r h2{font-size:32px;margin-bottom:10px}
+.more-r ul{list-style:none;margin:0;padding:0}
+.more-r li{border-top:1px solid var(--rule)}
+.more-r a{display:block;padding:14px 0;text-decoration:none;font:600 21px/1.25 "Cormorant Garamond",Georgia,serif}
+.more-r a:hover{color:var(--accent)}
+.more-r .kind{display:flex;gap:6px;align-items:center;margin-bottom:4px;font:600 10.5px/1 Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--c)}
+
 @media (max-width:900px){
   .grid{grid-template-columns:1fr;gap:48px}
   aside .sticky{position:static}
@@ -340,6 +388,7 @@ dialog.note::backdrop{background:rgba(16,24,26,.55);backdrop-filter:blur(5px)}
   .fan-cap{display:none}
 }
 @media (max-width:560px){
+  .sub{padding:22px 18px 24px}.sub p{font-size:22px}.rpage .nb p{font-size:17px}
   .wrap{padding:0 16px}
   body{font-size:16.5px}
   .brand span{display:none}
@@ -387,7 +436,7 @@ ym(${id},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor
     var r=e.target.closest("[data-r]"); if(r) return goal("retelling",{uid:r.dataset.r});
     var a=e.target.closest("a[href]"); if(!a) return;
     if(a.href.indexOf("//t.me/")>-1) return goal("telegram");
-    if(a.closest(".item h3, .arts, .nf")) goal("source",{url:a.href});
+    if(a.closest(".item h3, .arts, .nf") && !a.classList.contains("perm")) goal("source",{url:a.href});
   });
   document.addEventListener("toggle",function(e){ if(e.target.matches&&e.target.matches("details.sec")&&e.target.open) goal("section",{key:e.target.id}); },true);
 })();
@@ -503,18 +552,22 @@ function retellingHtml(it, key, uid, meta) {
 <h3>${tx(it.title)}</h3>
 ${it.original || it.authors ? `<p class="orig">${[it.authors, it.original && `«${it.original}»`].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
 <div class="nb">${paras}</div>
-<div class="nf"><span>Пересказ по ${esc(it.retelling_basis || "аннотации")}</span><a href="${safeUrl(it.url)}" target="_blank" rel="noopener">Оригинал ↗</a></div>
+<div class="nf"><span>Пересказ по ${esc(it.retelling_basis || "аннотации")}</span><a href="${safeUrl(it.url)}" target="_blank" rel="noopener">Оригинал ↗</a>${SLUG.has(it) ? `<a class="perm" href="${rHref(SLUG.get(it))}">Отдельной страницей →</a>` : ""}</div>
 </div></div>`;
 }
 
-function itemHtml(it, key, issue, uid, showFrom, no) {
-  const meta = [
+function metaHtml(it, key) {
+  return [
     `<span class="kind"><span class="dot"></span>${esc(it.kind || SECTIONS[key].short)}</span>`,
     it.source && `<span>${esc(it.source)}</span>`,
     it.date && `<span>${esc(itemDate(it.date))}</span>`,
     it.open_access && `<span class="flag">открытый доступ</span>`,
     it.lang && it.lang !== "ru" && `<span>${esc(it.lang.toUpperCase())}</span>`,
   ].filter(Boolean).join("");
+}
+
+function itemHtml(it, key, issue, uid, showFrom, no) {
+  const meta = metaHtml(it, key);
   return `<article class="item" style="--c:var(--${key})">
 ${no ? `<div class="no" aria-hidden="true">${no}</div>` : ""}<div class="meta">${meta}</div>
 <h3><a href="${safeUrl(it.url)}" target="_blank" rel="noopener">${tx(it.title)}<span class="ext">↗</span></a></h3>
@@ -529,7 +582,7 @@ ${showFrom ? `<a class="from" href="${issueHref(issue.id)}">из выпуска 
 
 export function renderIndex(issues, env) {
   B = env.BASE || "";
-  issues.forEach((is, i) => (is.number = issues.length - i));
+  issues.forEach((is, i) => { is.number = issues.length - i; retellingPages(is); });
   const last = issues[0];
   const total = issues.reduce((n, is) => n + countItems(is), 0);
 
@@ -648,6 +701,7 @@ export function renderIssue(issue, { prev, next }, env) {
   const secs = sorted(issue.sections);
   const n = countItems(issue);
   const uids = new Map(flat(issue).map((x) => [x.it, x.uid]));
+  if (issue.status === "published") retellingPages(issue);
   const qs = questions(issue.post);
   const body = `${themeStyle(issue)}
 ${issue.status === "draft" ? `<div class="draft">Черновик — ещё не опубликован в канале</div>` : ""}
@@ -700,7 +754,7 @@ ${next ? `<a class="r" href="${issueHref(next.id)}"><div class="over">Следу
 </nav>` : `<div style="height:60px"></div>`}
 </div>`;
   return layout({
-    title: `№ ${issue.number}. ${issue.title} — Психоанализ за неделю`,
+    title: issueSeoTitle(issue),
     description: issue.lead || `${plural(n, "материал", "материала", "материалов")} за ${period(issue.period_from, issue.period_to)}`,
     body, env, path: `/issue/${issue.id}/`, image: issue.cover, onHero: true, noindex: issue.status !== "published", menu: issue.menu || [],
     ld: {
@@ -713,6 +767,82 @@ ${next ? `<a class="r" href="${issueHref(next.id)}"><div class="over">Следу
       hasPart: flat(issue).filter((x) => x.key !== "journals").map(({ it }) => ({
         "@type": "CreativeWork", name: it.title, alternateName: it.original,
         url: /^https?:\/\//i.test(it.url || "") ? it.url : undefined, abstract: it.summary })),
+    },
+  });
+}
+
+// <title> выпуска для поисковиков: тема и период словами, номер и образный заголовок — на самой странице.
+function issueSeoTitle(issue) {
+  const topic = String(issue.title || "").replace(/[.!?…]+$/, "");
+  return `${topic}: исследования и новости психоанализа за ${period(issue.period_from, issue.period_to)} | Психоанализ за неделю`;
+}
+
+// Что пересказано — для <title>: «пересказ исследования», «пересказ статьи» и т. п.
+function retellingWhat(it, key) {
+  const k = String(it.kind || "").toLowerCase();
+  if (/исследован|обзор|этнограф|антрополог|метаанализ/.test(k)) return "пересказ исследования";
+  if (/спецвыпуск/.test(k)) return "пересказ спецвыпуска";
+  if (/конференц|анонс|фестивал|премия|кино|книг|подкаст|видео/.test(k) || !["science", "neuro", "journals"].includes(key))
+    return "коротко по-русски";
+  return "пересказ статьи";
+}
+// Первые фразы пересказа — до ~160 знаков, по границе предложения или слова.
+function snippet(text, max = 160) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max + 1);
+  const dot = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+  return dot > 90 ? cut.slice(0, dot + 1) : cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:—–-]+$/, "") + "…";
+}
+
+// Страница пересказа: шапка в облике выпуска, текст, первоисточник, подписка, соседние пересказы.
+export function renderRetelling(issue, page, env) {
+  B = env.BASE || "";
+  const { it, key, slug } = page;
+  const all = retellingPages(issue);
+  const ch = env.CHANNEL.replace(/^@/, "");
+  const path = `/r/${slug}/`;
+  const paras = String(it.retelling).split(/\n\s*\n/).map((p) => `<p>${tx(p.trim())}</p>`).join("");
+  const by = [it.authors, it.original && `«${it.original}»`].filter(Boolean).map(esc).join(" · ");
+  const per = period(issue.period_from, issue.period_to);
+  const date = (issue.published_at || issue.created_at || "").slice(0, 10) || undefined;
+  const others = all.filter((x) => x.slug !== slug).slice(0, 6);
+  const src = /^https?:\/\//i.test(it.url || "") ? it.url : undefined;
+  const body = `${themeStyle(issue)}
+<section class="ihero rhero"><div class="wrap">
+<header class="ihead rhead">
+<a class="back" href="${issueHref(issue.id)}">← Выпуск № ${issue.number} · ${esc(per)}</a>
+<div class="over">Пересказ по-русски · ${esc(SECTIONS[key].title)}</div>
+<h1>${tx(it.title)}</h1>
+${by ? `<p class="lead">${by}</p>` : ""}
+</header></div>${WAVES}</section>
+<div class="wrap"><article class="body rpage" style="--c:var(--${key})">
+<div class="meta">${metaHtml(it, key)}</div>
+<div class="nb">${paras}</div>
+<div class="nf"><span>Пересказ по ${esc(it.retelling_basis || "аннотации")}</span>${src ? `<a href="${safeUrl(src)}" target="_blank" rel="noopener">Первоисточник${it.source ? ` · ${esc(it.source)}` : ""} ↗</a>` : ""}</div>
+<aside class="sub">
+<div class="over">Каждую пятницу · @${esc(ch)}</div>
+<p>Такие пересказы исследований, журналов и новостей психоанализа выходят в канале каждую неделю.</p>
+<div class="cta"><a class="btn" href="https://t.me/${esc(ch)}?utm_source=site&amp;utm_campaign=retelling">Подписаться на канал${ARW("↗")}</a>
+<a class="btn line" href="${issueHref(issue.id)}">Весь выпуск № ${issue.number}${ARW("→")}</a></div>
+</aside>
+${others.length ? `<section class="more-r"><h2>Ещё пересказы из выпуска</h2><ul>${others.map((x) =>
+  `<li style="--c:var(--${x.key})"><a href="${rHref(x.slug)}"><span class="kind"><span class="dot"></span>${esc(x.it.kind || SECTIONS[x.key].short)}</span>${tx(x.it.title)}</a></li>`).join("")}</ul></section>` : ""}
+</article></div>`;
+  return layout({
+    title: `${String(it.title).replace(/[.!?…]+$/, "")} — ${retellingWhat(it, key)} | Психоанализ за неделю`,
+    description: snippet(it.retelling),
+    body, env, path, image: issue.cover, onHero: true, noindex: issue.status !== "published", menu: issue.menu || [],
+    ld: {
+      "@context": "https://schema.org", "@type": "Article", headline: String(it.title).slice(0, 110),
+      description: snippet(it.retelling), inLanguage: "ru", datePublished: date, dateModified: date,
+      url: env.PUBLIC_URL + path, mainEntityOfPage: env.PUBLIC_URL + path, image: issue.cover || undefined,
+      articleSection: SECTIONS[key].title, wordCount: words(it.retelling),
+      author: { "@type": "Organization", name: "Что-то на психоаналитическом", url: `https://t.me/${ch}` },
+      publisher: { "@type": "Organization", name: "Что-то на психоаналитическом", url: `https://t.me/${ch}` },
+      isPartOf: { "@type": "PublicationIssue", issueNumber: issue.number, name: issue.title, url: env.PUBLIC_URL + `/issue/${issue.id}/` },
+      isBasedOn: src || it.original ? { "@type": ["science", "neuro", "journals"].includes(key) ? "ScholarlyArticle" : "CreativeWork",
+        name: it.original || it.title, url: src, author: it.authors || undefined, publisher: it.source || undefined } : undefined,
     },
   });
 }

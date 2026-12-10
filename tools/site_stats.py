@@ -5,7 +5,8 @@
 
 Токен Метрики (права metrika:read) лежит в связке ключей macOS:
     security add-generic-password -a "$USER" -s yandex-metrika-chtotonapsy -w
-Пишет «Канал/Сайт/Сайт ГГГГ-ММ-ДД.md»: посещаемость, источники, выпуски, цели
+Пишет «Канал/Сайт/Сайт ГГГГ-ММ-ДД.md»: посещаемость, источники, поиск (поисковики и фразы),
+страницы пересказов /r/, выпуски, цели
 (пересказы, разделы, первоисточники, переход в канал) и какие пересказы открывали.
 Выводы словами дописывает человек или Claude поверх цифр.
 """
@@ -81,6 +82,16 @@ def main():
     visits, users, pv, dur, bounce, depth = tot
     src = rows(api(dimensions="ym:s:lastTrafficSource", metrics="ym:s:visits", sort="-ym:s:visits"))
     pages = rows(api(dimensions="ym:pv:URLPath", metrics="ym:pv:pageviews", sort="-ym:pv:pageviews", limit=30))
+    # Поиск: какие поисковики и по каким фразам привели (фразы Яндекс и Google отдают не всегда).
+    engines = rows(api(dimensions="ym:s:lastSearchEngine", metrics="ym:s:visits", sort="-ym:s:visits",
+                       filters="ym:s:lastTrafficSource=='organic'"))
+    phrases = rows(api(dimensions="ym:s:lastSearchPhrase", metrics="ym:s:visits", sort="-ym:s:visits", limit=30,
+                       filters="ym:s:lastTrafficSource=='organic'"))
+    # Отдельные страницы пересказов (/r/…): просмотры и визиты, которые с них начались.
+    rpv = rows(api(dimensions="ym:pv:URLPath", metrics="ym:pv:pageviews", sort="-ym:pv:pageviews", limit=30,
+                   filters="ym:pv:URLPath=@'/r/'"))
+    rin = rows(api(dimensions="ym:s:startURLPath", metrics="ym:s:visits", sort="-ym:s:visits", limit=30,
+                   filters="ym:s:startURLPath=@'/r/'"))
     gm = ",".join(f"ym:s:goal{gid}reaches" for gid, _ in GOALS.values())
     goals = api(metrics=gm)["totals"]
     params = rows(api(dimensions="ym:s:paramsLevel1,ym:s:paramsLevel2", metrics="ym:s:visits",
@@ -113,6 +124,11 @@ def main():
                           for (gid, label), v in zip(GOALS.values(), goals))
     src_rows = "\n".join(f"| {d[0]} | {n(m[0])} |" for d, m in src) or "| — | 0 |"
     pie = "\n".join(f'    "{d[0].replace(chr(96), chr(39)).replace(chr(34), chr(39))}" : {n(m[0])}' for d, m in src if float(m[0]) > 0)
+    search_total = sum(float(m[0]) for _, m in engines)
+    engine_rows = "\n".join(f"| {d[0]} | {n(m[0])} |" for d, m in engines) or "| пока никто | — |"
+    phrase_rows = "\n".join(f"| {d[0]} | {n(m[0])} |" for d, m in phrases if d[0] not in ("—", None)) or "| фраз нет | — |"
+    entry = {d[0]: m[0] for d, m in rin}
+    r_rows = "\n".join(f"| {d[0]} | {n(m[0])} | {n(entry.get(d[0], 0))} |" for d, m in rpv) or "| пока никто | — | — |"
     page_rows = "\n".join(f"| {d[0]} | {n(m[0])} |" for d, m in pages) or "| — | 0 |"
     ret = [(names.get(d[1], d[1]), m[0]) for d, m in params if d[0] == "uid"]
     sec = [(d[1], m[0]) for d, m in params if d[0] == "key"]
@@ -153,6 +169,22 @@ pie showData
 {camp_rows or '| — | — | — | — |'}
 
 Города: {city_rows or '—'}.
+
+## Поиск
+Из поисковиков — **{n(search_total)}** визитов.
+
+| Поисковик | Визиты |
+|---|---|
+{engine_rows}
+
+| Поисковая фраза | Визиты |
+|---|---|
+{phrase_rows}
+
+## Страницы пересказов
+| Страница | Просмотры | Визиты, начавшиеся с нее |
+|---|---|---|
+{r_rows}
 
 ## Что делают на сайте
 | Действие | Сколько раз | На 100 визитов |

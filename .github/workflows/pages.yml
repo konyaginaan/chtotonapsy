@@ -10,7 +10,7 @@ on:
     - cron: "23 * * * *"
   push:
     branches: [main]
-    paths: [tools/build_pages.py, .github/workflows/pages.yml, public/**]
+    paths: [tools/build_pages.py, tools/indexnow.py, .github/workflows/pages.yml, public/**]
 
 permissions:
   contents: read
@@ -29,9 +29,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # Карта сайта, какая была до деплоя: по ней IndexNow поймёт, что нового.
+      - run: curl -sfL -m 30 -o old-sitemap.xml https://konyaginaan.github.io/chtotonapsy/sitemap.xml || true
       - run: python3 tools/build_pages.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+      # Яндекс узнаёт о новых страницах сразу. Ручной запуск и push отправляют все адреса.
+      - name: IndexNow
+        continue-on-error: true
+        run: python3 tools/indexnow.py _site/sitemap.xml old-sitemap.xml ${{ github.event_name != 'schedule' && github.event_name != 'repository_dispatch' && '--all' || '' }}
