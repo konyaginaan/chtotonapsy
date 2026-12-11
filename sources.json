@@ -154,6 +154,11 @@
       "name": "Journal of Consciousness Studies",
       "issn": "1355-8250",
       "filter": true
+    },
+    {
+      "name": "Sign Systems Studies (Труды по знаковым системам, Тарту)",
+      "issn": "1406-4243",
+      "filter": true
     }
   ],
   "podcasts": [
