@@ -190,6 +190,9 @@ body.mopen{overflow:hidden}
 .feat .cv .bg{position:absolute;inset:-30px;background:center/cover no-repeat;filter:blur(22px) brightness(.55);transform:scale(1.1)}
 .feat .cv img{position:relative}
 .feat .cv img{width:100%;height:auto;aspect-ratio:16/9;box-shadow:0 20px 50px rgba(20,0,30,.45)}
+/* у выпуска есть своя картинка — она занимает всю левую часть, без надписей обложки */
+.feat .cv.art{min-height:340px}
+.feat .cv.art img{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:right center;box-shadow:none}
 .feat .tx{padding:clamp(24px,4vw,44px);display:flex;flex-direction:column;justify-content:center}
 .feat h2{font-size:clamp(32px,4vw,48px);margin:12px 0 14px}
 .feat h2 a{text-decoration:none}
@@ -375,6 +378,7 @@ dialog.note::backdrop{background:rgba(16,24,26,.55);backdrop-filter:blur(5px)}
   .grid{grid-template-columns:1fr;gap:48px}
   aside .sticky{position:static}
   .feat{grid-template-columns:1fr}
+  .feat .cv.art{min-height:0;aspect-ratio:16/9}
   .hero{background-image:url("{{B}}/assets/hero-900.webp");background-position:70% center}
   .hero:before{background:linear-gradient(0deg,rgba(34,8,42,.94) 0%,rgba(34,8,42,.75) 45%,rgba(34,8,42,.2) 100%)}
   .hero{align-items:flex-end;min-height:88vh}
@@ -587,7 +591,9 @@ export function renderIndex(issues, env) {
   const total = issues.reduce((n, is) => n + countItems(is), 0);
 
   const feat = last ? `<section class="wrap"><div class="feat">
-<a class="cv" href="${issueHref(last.id)}">${last.theme && last.theme.art ? `<span class="bg" style="background-image:url('${B}/assets/issues/${esc(last.id)}-900.webp')"></span>` : ""}<img src="${B}/cover/${esc(last.id)}.jpg" alt="Обложка выпуска № ${last.number}" onerror="this.parentNode.style.display='none'"></a>
+${last.theme && last.theme.art
+  ? `<a class="cv art" href="${issueHref(last.id)}"><img src="${B}/assets/issues/${esc(last.id)}.webp" alt="Иллюстрация выпуска № ${last.number}" onerror="this.parentNode.style.display='none'"></a>`
+  : `<a class="cv" href="${issueHref(last.id)}"><img src="${B}/cover/${esc(last.id)}.jpg" alt="Обложка выпуска № ${last.number}" onerror="this.parentNode.style.display='none'"></a>`}
 <div class="tx"><div class="over">Свежий выпуск · № ${last.number} · ${esc(period(last.period_from, last.period_to))}</div>
 <h2><a href="${issueHref(last.id)}">${tx(last.title)}</a></h2>
 <p class="lead">${tx(last.lead)}</p>
