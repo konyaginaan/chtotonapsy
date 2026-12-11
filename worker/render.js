@@ -721,7 +721,7 @@ ${qs.length ? `<p class="ask"><span class="ask-k">Вопросы выпуска<
 ${secs.map((s, i) => `<details class="sec" id="${s.key}" style="--c:var(--${s.key})"${i === 0 ? " open" : ""}>
 <summary><div class="sec-h"><img src="${em(s.key)}" alt="" loading="lazy"><h2>${esc(SECTIONS[s.key].title)}</h2><span class="rule"></span><span class="cnt">${s.items.length}</span><span class="tog" aria-hidden="true">+</span></div>
 <div class="peek">${esc(s.items.slice(0, 3).map((it) => it.title).join(" · "))}${s.items.length > 3 ? " …" : ""}</div></summary>
-${s.items.map((it, j) => itemHtml(it, s.key, issue, uids.get(it), false, `${i + 1}.${String(j + 1).padStart(2, "0")}`)).join("")}
+${s.items.map((it) => itemHtml(it, s.key, issue, uids.get(it), false)).join("")}
 </details>`).join("")}
 <script>
 (function(){
