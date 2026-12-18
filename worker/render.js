@@ -95,7 +95,7 @@ const CSS = `
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#121617; --paper:#1a2022; --ink:#ece7df; --muted:#a9afb1; --faint:#7a8184;
-  --rule:#2d3538; --accent:#ec9468; --accent-ink:#f5b08c; --soft:#232b2e; --mark:#5a3a2a;
+  --rule:#2d3538; --on-accent:#1b1412; --accent:#ec9468; --accent-ink:#f5b08c; --soft:#232b2e; --mark:#5a3a2a;
   --science:#7fc4c2; --neuro:#b3a3d6; --journals:#e2be6e; --community:#ec9468; --ru:#e48a78; --media:#9fb3d6; --culture:#7fc7a8;
   --shadow:0 14px 40px rgba(0,0,0,.35);
 }}
@@ -123,6 +123,17 @@ h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-hei
 .on-hero .top{position:absolute;left:0;right:0;top:0;color:#f6f1ea}
 .on-hero .top .tg,.on-hero .top .mbtn{background:rgba(16,24,26,.35);border-color:rgba(246,241,234,.45);color:#f6f1ea;backdrop-filter:blur(8px)}
 .tr{display:flex;gap:8px;align-items:center}
+.tsub{font:700 12.5px/1 Manrope,sans-serif;letter-spacing:.02em;text-decoration:none;display:inline-flex;align-items:center;gap:8px;
+  padding:11px 16px;border-radius:99px;white-space:nowrap;background:var(--accent);color:var(--on-accent,#fff);border:1px solid var(--accent);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.tsub:hover{background:var(--accent-ink);border-color:var(--accent-ink)}
+.tsub .tgi{width:16px;height:16px;flex:none}
+.fsub{position:fixed;right:18px;bottom:18px;z-index:20;padding:13px 18px;font-size:13.5px;box-shadow:0 6px 24px rgba(0,0,0,.25);
+  opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .25s,transform .25s}
+.fsub.on{opacity:1;transform:none;pointer-events:auto}
+.nsub{display:block;margin:28px 0 4px;padding:16px 18px;border-radius:10px;background:var(--accent);color:var(--on-accent,#fff);text-decoration:none}
+.nsub .k{display:block;font:600 11px/1.3 Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.85;margin-bottom:6px}
+.nsub .v{display:block;font-size:19px;line-height:1.25}
+.nsub:hover{background:var(--accent-ink)}
 .mbtn{font:600 12.5px/1 Manrope,sans-serif;letter-spacing:.02em;padding:11px 16px;border-radius:99px;border:1px solid var(--rule);
   background:var(--paper);color:inherit;cursor:pointer;display:inline-flex;gap:10px;align-items:center}
 .mbtn:hover{border-color:var(--accent)}
@@ -469,6 +480,7 @@ ${image ? `<meta property="og:image" content="${esc(image)}"><meta name="twitter
 <header class="top"><div class="wrap">
 <a class="brand" href="${B}/"><span class="psi">ψ</span><span>Что-то на <i>психоаналитическом</i></span></a>
 <div class="tr">
+<a class="tsub" href="https://t.me/${esc(ch)}?utm_source=site&amp;utm_campaign=header"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.4 4.3 2.9 11.4c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.8.8s.6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.4-1.3ZM9.6 14.2l8.6-7.7c.4-.3 0-.5-.5-.2L7.8 13l.4 4.2 1.4-3Z"/></svg><span>Подписаться</span></a>
 <button class="mbtn" type="button" aria-expanded="false" aria-controls="menu">Меню <span aria-hidden="true"><i></i><i></i></span></button></div>
 </div></header>
 ${menuHtml(menu, ch)}
@@ -477,9 +489,10 @@ ${body}
 <script>
 (function(){
   var d=document.getElementById('note'), box=d.querySelector('.ns');
+  var NSUB='<a class="nsub" href="https://t.me/${esc(ch)}?utm_source=site&amp;utm_campaign=note"><span class="k">Новые пересказы каждую пятницу</span><span class="v">Подписаться на канал @${esc(ch)} ↗</span></a>';
   function open(id,mark){
     var t=document.getElementById('t-'+id); if(!t) return;
-    box.innerHTML=t.innerHTML; box.scrollTop=0;
+    box.innerHTML=t.innerHTML+NSUB; box.scrollTop=0;
     if(!d.open) d.showModal();
     if(mark) history.replaceState(null,'','#r-'+id);
   }
@@ -491,6 +504,8 @@ ${body}
 })();
 </script>
 ${env.METRIKA_ID && !env.NOINDEX ? metrika(env.METRIKA_ID) : ""}
+<a class="tsub fsub" href="https://t.me/${esc(ch)}?utm_source=site&amp;utm_campaign=float" aria-label="Подписаться на канал в Telegram"><svg class="tgi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.4 4.3 2.9 11.4c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.8.8s.6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.4-1.3ZM9.6 14.2l8.6-7.7c.4-.3 0-.5-.5-.2L7.8 13l.4 4.2 1.4-3Z"/></svg><span>Подписаться на канал</span></a>
+<script>addEventListener('DOMContentLoaded',function(){var f=document.querySelector('.fsub'),ft=document.querySelector('.foot');if(!f||!ft)return;var seen=false;function u(){var r=ft.getBoundingClientRect();f.classList.toggle('on',scrollY>500&&r.top>innerHeight);}addEventListener('scroll',u,{passive:true});u();});</script>
 <footer class="foot"><div class="wrap">
 <a class="tile" href="https://t.me/${esc(ch)}"><span class="k">Каждую пятницу · @${esc(ch)}</span><span class="v">Подписаться на канал ${ARW("↗")}</span></a>
 <div class="fmeta"><span>«Психоанализ за неделю», еженедельный обзор канала @${esc(ch)}</span><span>Каждый материал ведёт на первоисточник, англоязычные с пересказом по-русски</span></div>
