@@ -206,26 +206,31 @@ def main():
                 if 6 <= (datetime.date.fromisoformat(d) - pub).days <= 9]
         return min(best)[1] if best else None
 
+    msg2num = {x["msg"]: x["num"] for x in data}
     DOW = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
 
     def prev_cell(x):
         q = x["prev"]
         if not q or not x["p"]["dt"]:
             return "—"
-        what = f"альбом из {q['parts']}" if q.get("parts", 1) > 1 else (" ".join(q["text"].split())[:25].replace("|", "/") + "…" if q["text"] else "без текста")
+        what = f"альбом из {q['parts']}" if q.get("parts", 1) > 1 else f"выпуск № {msg2num[q['id']]}" if q["id"] in msg2num else (" ".join(q["text"].split())[:25].replace("|", "/") + "…" if q["text"] else "без текста")
         return f"[{q['id']}](https://t.me/chtotonapsy/{q['id']}) {what}, за {n((x['p']['dt'] - q['dt']).total_seconds() / 3600)} ч"
 
-    def row(x):
-        p, c, w = x["p"], x["c"], week(x)
-        when = f"{p['dt'].strftime('%d.%m')} {DOW[p['dt'].weekday()]} {p['dt'].strftime('%H:%M')}" if p["dt"] else "—"
-        site = (f"{n(c['readers'])} | {n(100 * c['readers'] / p['views'])}% | {n(c['minutes'])}" if c and p["views"]
-                else "— | — | —")
-        return (f"| {x['num']} | {when} | [{x['title']}](https://konyaginaan.github.io/chtotonapsy/issue/{x['id']}/) | "
-                f"[{x['msg']}](https://t.me/chtotonapsy/{x['msg']}) | {x['items']} + {x['articles']} | "
-                f"{w if w is not None else '…'} | {p['views']} | {p['react']} | {n(100 * p['react'] / max(1, p['views']))} | "
-                f"{site} | {x['links']} | {prev_cell(x)} |")
+    def when(x):
+        p = x["p"]
+        return f"{p['dt'].strftime('%d.%m')} {DOW[p['dt'].weekday()]} {p['dt'].strftime('%H:%M')}" if p["dt"] else "—"
 
-    table = "\n".join(row(x) for x in data)
+    def site_cell(x):
+        c, v = x["c"], x["p"]["views"]
+        return f"{n(c['readers'])} ({n(100 * c['readers'] / v)}%)" if c and v and c["readers"] else "—"
+
+    def row(x):
+        p, w = x["p"], week(x)
+        return (f"| {x['num']} | [{x['title']}](https://konyaginaan.github.io/chtotonapsy/issue/{x['id']}/) | "
+                f"{when(x)} | **{w if w is not None else '…'}** | {p['react']} | {site_cell(x)} | "
+                f"[{x['msg']}](https://t.me/chtotonapsy/{x['msg']}) |")
+
+    table = "\n".join(row(x) for x in reversed(data))
     wk = [x for x in data if week(x) is not None]
     site = [x for x in data if x["c"] and x["p"]["views"]]
     last = data[-1]
@@ -241,15 +246,25 @@ xychart-beta
 `)
 ```"""
 
-    read = []
-    for x in data:
+    cards = []
+    for x in reversed(data):
+        p, c = x["p"], x["c"]
         score = defaultdict(lambda: [0, 0])
         for t, v in x["opened"]:
             score[t][0] += v
         for t, v in x["src"]:
             score[t][1] += v
         top = sorted(score.items(), key=lambda kv: -(kv[1][0] + kv[1][1]))[:3]
-        read.append(f"- **№ {x['num']}:** " + ("; ".join(f"{t} — {n(a)}/{n(b)}" for t, (a, b) in top) or "—"))
+        tops = "\n".join(f"> - {t} — {n(a)} / {n(b)}" for t, (a, b) in top) or "> - пока никто"
+        site_txt = (f"{n(c['readers'])} читателей, {n(100 * c['readers'] / max(1, p['views']))}% от просмотров, "
+                f"{n(c['minutes'])} мин на визит; пересказов открыли {n(c['goals'][0])}, к статьям ушли {n(c['goals'][2])}"
+                if c else "нет данных (Метрика с 27.11)" if x["num"] == 1 else "пока никто")
+        cards.append(f"""> [!note]- № {x['num']} · {x['title']}
+> **Пост** [{x['msg']}](https://t.me/chtotonapsy/{x['msg']}) · {when(x)} · сейчас просмотров {p['views']}, реакций {p['react']} ({n(100 * p['react'] / max(1, p['views']))} на 100)
+> **Сайт** {site_txt}
+> **Пост перед ним** {prev_cell(x)} · ссылок в посте {x['links']} · материалов {x['items']}, статей {x['articles']}
+> **Что читали** (пересказ / к статье):
+{tops}""")
 
     other_line = "; ".join(f"{c} — {n(v['readers'])} визита, {n(v['minutes'])} мин" for c, v in other if v) or "нет"
     avg_w = sum(week(x) for x in wk) / max(1, len(wk))
@@ -262,7 +277,22 @@ xychart-beta
         if i >= 0:
             old_tail = t[i + 1:]
     tail = old_tail or "## Выводы\n> [!вывод] Что говорят цифры\n> (допишите)\n"
-    lw = week(last)
+    full = [x for x in wk]  # выпуски с недельной цифрой
+    head = []
+    if full:
+        f = full[-1]
+        others = [week(x) for x in full if x is not f]
+        avg_o = sum(others) / max(1, len(others))
+        cf = f["c"]
+        head.append(f"> [!цифры] Неделя № {f['num']} «{f['title']}»")
+        head.append(f"> - Просмотров за неделю **{week(f)}** (у остальных в среднем {n(avg_o)}), реакций **{f['p']['react']}**.")
+        if cf:
+            head.append(f"> - На сайт пришли **{n(cf['readers'])}** ({n(100 * cf['readers'] / max(1, f['p']['views']))}% от просмотров; в среднем {n(avg_c)}%).")
+    if last is not (full[-1] if full else None):
+        hrs = (datetime.datetime.now(CY) - last["p"]["dt"]).total_seconds() / 3600 if last["p"]["dt"] else 0
+        cl = last["c"]
+        head.append(f"> - Свежий № {last['num']} «{last['title']}»: за {n(hrs)} ч просмотров {last['p']['views']}, реакций {last['p']['react']}, на сайт {n(cl['readers']) if cl else 0}.")
+    head = "\n".join(head)
 
     NOTE.write_text(f"""---
 дата: {today}
@@ -270,20 +300,16 @@ cssclasses: [klodik]
 ---
 Журнал: https://konyaginaan.github.io/chtotonapsy/ · обновлено {today}, само по пятницам · история: [[выпуски.csv]]
 
-> [!цифры] Последний выпуск — № {last['num']}, {last['title']}
-> - Просмотров **{last['p']['views']}**{f" (за неделю {lw})" if lw is not None else ""}, реакций **{last['p']['react']}**; обычно за неделю **{n(avg_w)}**.
-> - На сайт пришли **{n(last['c']['readers']) if last['c'] else '—'}** читателей, **{n(100 * last['c']['readers'] / max(1, last['p']['views'])) if last['c'] else '—'}%** от просмотров; обычно {n(avg_c)}%.
+{head}
 
-| № | Вышел | Тема | Пост | Материалов | Просм. за неделю | Просм. сейчас | Реакции | На 100 | Читатели сайта | Пост → сайт | Мин на сайте | Ссылок в посте | Пост перед ним |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| № | Выпуск | Вышел | Просмотры за неделю | Реакции | На сайт | Пост |
+|---|---|---|---|---|---|---|
 {table}
 
+{chr(10).join(c + chr(10) for c in cards)}
 {chart("Просмотры поста за первую неделю", wk, [week(x) for x in wk], "просмотры")}
 
 {chart("Пост → сайт, % от просмотров", site, [100 * x["c"]["readers"] / x["p"]["views"] for x in site], "%")}
-
-**Что читали** (открыли пересказ / перешли к статье):
-{chr(10).join(read)}
 
 Отдельные посты: {other_line}. Страницы пересказов /r/: {n(r_pv)} просмотров, читателей {n(r_read)}.
 
