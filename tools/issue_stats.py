@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Статистика по каждому выпуску журнала → заметка в Саду «Выпуски журнала — статистика.md».
+"""Статистика по каждому выпуску журнала → заметка в Саду «Обзор недели — выпуски.md».
 
     python3 -I tools/issue_stats.py [путь к базе]   (по умолчанию ~/Сад/Инфраструктура)
 
@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 VAULT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / "Сад" / "Инфраструктура"
 PROJ = VAULT / "Проекты" / "Канал @chtotonapsy"
-NOTE = PROJ / "Выпуски журнала — статистика.md"
+NOTE = PROJ / "Обзор недели — выпуски.md"
 CSV = PROJ / "Данные" / "выпуски.csv"
 CY = ZoneInfo("Asia/Nicosia")
 SITE_FROM = "2026-11-27"  # счётчик Метрики работает с вечера 27.11
@@ -67,16 +67,18 @@ def ss_num(s):
 
 def before(p):
     """Предыдущий самостоятельный пост (части альбома — с одинаковым временем — схлопываются в первый)."""
-    i, prev = p["id"] - 1, None
+    i, prev, parts = p["id"] - 1, None, 0
     while i > 0:
         q = post(i)
         if not q["dt"]:
             i -= 1
             continue
         if prev and q["dt"] != prev["dt"]:
-            return prev
-        prev = q
+            break
+        prev, parts = q, parts + 1
         i -= 1
+    if prev:
+        prev["parts"] = parts
     return prev
 
 
@@ -89,8 +91,10 @@ def issues():
     for k, row in enumerate(rows, 1):
         f = ROOT / "issues" / f"{row['id']}.json"
         d = json.loads(f.read_text()) if f.exists() else {}
+        items = [i for sec in d.get("sections", []) for i in sec["items"]]
         out.append(dict(num=k, id=row["id"], msg=row["channel_msg_id"], title=d.get("title", ""),
-                        post_text=d.get("post", "")))
+                        post_text=d.get("post", ""), items=sum(1 for i in items if not i.get("articles")),
+                        articles=sum(len(i.get("articles") or []) for i in items)))
     return out
 
 
@@ -183,60 +187,73 @@ def main():
             w.writerow([today, x["num"], x["msg"], x["p"]["views"], x["p"]["react"],
                         n(x["c"]["readers"]) if x["c"] else "", n(x["page_r"])])
 
-    # Остальные метки — отдельные посты.
+    # Остальные метки — отдельные посты; страницы пересказов /r/.
     other = [(c, camp(c)) for c in tot if c not in ("—", None) and not re.fullmatch(r"issue-\d+", c)]
-    r_pages = sorted(((k, v, v - pv_own[k]) for k, v in pv.items() if "/r/" in k), key=lambda x: -x[1])
-
-    # ---- Заметка ----
-    def row(x):
-        p, c = x["p"], x["c"]
-        per100 = n(100 * p["react"] / p["views"]) if p["views"] else "—"
-        when = p["dt"].strftime("%d.%m, %a %H:%M").replace("Mon", "пн").replace("Tue", "вт").replace("Wed", "ср") \
-            .replace("Thu", "чт").replace("Fri", "пт").replace("Sat", "сб").replace("Sun", "вс") if p["dt"] else "—"
-        if c:
-            conv = f"{n(100 * c['readers'] / p['views'])}%" if p["views"] else "—"
-            site = f"{n(c['readers'])} | {n(c['own'])} | {conv} | {n(c['minutes'])} | {n(c['goals'][0])} / {n(c['goals'][1])} / {n(c['goals'][2])}"
-        else:
-            site = "— | — | — | — | —"
-        return (f"| {x['num']} | [{x['msg']}](https://t.me/chtotonapsy/{x['msg']}) | {x['title']} | {when} | "
-                f"{p['views']} | {p['react']} | {per100} | {site} | {n(x['page_r'])} |")
-
-    table = "\n".join(row(x) for x in data)
-    labels = ", ".join(f'"№ {x["num"]}"' for x in data)
-    views = ", ".join(str(x["p"]["views"]) for x in data)
-    per100 = ", ".join(n(100 * x["p"]["react"] / max(1, x["p"]["views"])).replace(",", ".") for x in data)
-    site = [x for x in data if x["c"]]
-    s_labels = ", ".join(f'"№ {x["num"]}"' for x in site)
-    s_read = ", ".join(n(x["c"]["readers"]).replace(",", ".") for x in site)
-    s_conv = ", ".join(n(100 * x["c"]["readers"] / max(1, x["p"]["views"])).replace(",", ".") for x in site)
-
-    neigh = "\n".join(
-        f"| № {x['num']} | {x['prev']['id'] if x['prev'] else '—'} | "
-        f"{(' '.join(x['prev']['text'].split())[:60].replace('|', '/') + '…') if x['prev'] and x['prev']['text'] else 'альбом/без текста'} | "
-        f"{n((x['p']['dt'] - x['prev']['dt']).total_seconds() / 3600) + ' ч' if x['prev'] and x['p']['dt'] else '—'} | "
-        f"{x['chars']} | {x['links']} |" for x in data)
-
-    tops = []
-    for x in data:
-        o = "; ".join(f"{t} ({n(v)})" for t, v in x["opened"][:5]) or "—"
-        s = "; ".join(f"{t} ({n(v)})" for t, v in x["src"][:4]) or "—"
-        tops.append(f"### № {x['num']} · {x['title']}\n- Открывали пересказы: {o}\n- Уходили к первоисточнику: {s}")
-
-    other_rows = "\n".join(f"| {c} | {n(v['visits'])} | {n(v['readers'])} | {n(v['minutes'])} | {n(v['goals'][0])} / {n(v['goals'][1])} |"
-                           for c, v in other if v) or "| — | — | — | — | — |"
-    r_rows = "\n".join(f"| {k.replace('/chtotonapsy/r/', '')} | {n(v)} | {n(r)} |" for k, v, r in r_pages) or "| пока никто | — | — |"
+    r_pv = sum(v for k, v in pv.items() if "/r/" in k)
+    r_read = sum(v - pv_own[k] for k, v in pv.items() if "/r/" in k)
 
     hist = defaultdict(list)
     with CSV.open() as f:
         for r in csv.DictReader(f):
-            hist[r["выпуск"]].append((r["дата_среза"], r["просмотры"]))
+            hist[r["выпуск"]].append((r["дата_среза"], int(r["просмотры"])))
 
-    gl = []
+    def week(x):
+        """Просмотры через неделю: срез, ближайший к 7-му дню после выхода (6–9 дней)."""
+        if not x["p"]["dt"]:
+            return None
+        pub = x["p"]["dt"].date()
+        best = [(abs((datetime.date.fromisoformat(d) - pub).days - 7), v) for d, v in hist[str(x["num"])]
+                if 6 <= (datetime.date.fromisoformat(d) - pub).days <= 9]
+        return min(best)[1] if best else None
+
+    DOW = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
+
+    def prev_cell(x):
+        q = x["prev"]
+        if not q or not x["p"]["dt"]:
+            return "—"
+        what = f"альбом из {q['parts']}" if q.get("parts", 1) > 1 else (" ".join(q["text"].split())[:25].replace("|", "/") + "…" if q["text"] else "без текста")
+        return f"[{q['id']}](https://t.me/chtotonapsy/{q['id']}) {what}, за {n((x['p']['dt'] - q['dt']).total_seconds() / 3600)} ч"
+
+    def row(x):
+        p, c, w = x["p"], x["c"], week(x)
+        when = f"{p['dt'].strftime('%d.%m')} {DOW[p['dt'].weekday()]} {p['dt'].strftime('%H:%M')}" if p["dt"] else "—"
+        site = (f"{n(c['readers'])} | {n(100 * c['readers'] / p['views'])}% | {n(c['minutes'])}" if c and p["views"]
+                else "— | — | —")
+        return (f"| {x['num']} | {when} | [{x['title']}](https://konyaginaan.github.io/chtotonapsy/issue/{x['id']}/) | "
+                f"[{x['msg']}](https://t.me/chtotonapsy/{x['msg']}) | {x['items']} + {x['articles']} | "
+                f"{w if w is not None else '…'} | {p['views']} | {p['react']} | {n(100 * p['react'] / max(1, p['views']))} | "
+                f"{site} | {x['links']} | {prev_cell(x)} |")
+
+    table = "\n".join(row(x) for x in data)
+    wk = [x for x in data if week(x) is not None]
+    site = [x for x in data if x["c"] and x["p"]["views"]]
+    last = data[-1]
+
+    def chart(title, xs, vals, y):
+        return f"""```dataviewjs
+await dv.view("Шаблоны/scripts/график", `
+xychart-beta
+  title "{title}"
+  x-axis [{", ".join(f'"№ {x["num"]}"' for x in xs)}]
+  y-axis "{y}"
+  bar [{", ".join(n(v).replace(",", ".") for v in vals)}]
+`)
+```"""
+
+    read = []
     for x in data:
-        pts = sorted(hist.get(str(x["num"]), []))
-        if len(pts) > 1:
-            gl.append(f"| № {x['num']} | " + " · ".join(f"{d[8:10]}.{d[5:7]}: {v}" for d, v in pts) + " |")
-    growth = ("| Выпуск | Просмотры поста на дату среза |\n|---|---|\n" + "\n".join(gl)) if gl else "Пока один срез."
+        score = defaultdict(lambda: [0, 0])
+        for t, v in x["opened"]:
+            score[t][0] += v
+        for t, v in x["src"]:
+            score[t][1] += v
+        top = sorted(score.items(), key=lambda kv: -(kv[1][0] + kv[1][1]))[:3]
+        read.append(f"- **№ {x['num']}:** " + ("; ".join(f"{t} — {n(a)}/{n(b)}" for t, (a, b) in top) or "—"))
+
+    other_line = "; ".join(f"{c} — {n(v['readers'])} визита, {n(v['minutes'])} мин" for c, v in other if v) or "нет"
+    avg_w = sum(week(x) for x in wk) / max(1, len(wk))
+    avg_c = sum(100 * x["c"]["readers"] / x["p"]["views"] for x in site) / max(1, len(site))
 
     old_tail = ""
     if NOTE.exists():
@@ -245,92 +262,35 @@ def main():
         if i >= 0:
             old_tail = t[i + 1:]
     tail = old_tail or "## Выводы\n> [!вывод] Что говорят цифры\n> (допишите)\n"
+    lw = week(last)
 
     NOTE.write_text(f"""---
 дата: {today}
 cssclasses: [klodik]
 ---
-# Выпуски журнала — статистика
+Журнал: https://konyaginaan.github.io/chtotonapsy/ · обновлено {today}, само по пятницам · история: [[выпуски.csv]]
 
-Обновлено {today}. Цифры поста — на сегодня (публичная страница Telegram). Сайт — Яндекс Метрика с вечера 27.11,
-поэтому у № 1 и первых часов № 2 данных сайта нет. «Читатели» — визиты по метке выпуска без Лимасола (скорее всего, это вы)
-и без дата-центров (роботы, превью ссылок). Время — по Кипру. Пересчитывается `tools/issue_stats.py`; история — [[выпуски.csv]].
-Срезы канала — в [[Срез 2026-12-10|Аналитике]], выпуски — [[Обзор недели — выпуски]].
+> [!цифры] Последний выпуск — № {last['num']}, {last['title']}
+> - Просмотров **{last['p']['views']}**{f" (за неделю {lw})" if lw is not None else ""}, реакций **{last['p']['react']}**; обычно за неделю **{n(avg_w)}**.
+> - На сайт пришли **{n(last['c']['readers']) if last['c'] else '—'}** читателей, **{n(100 * last['c']['readers'] / max(1, last['p']['views'])) if last['c'] else '—'}%** от просмотров; обычно {n(avg_c)}%.
 
-> [!цифры] Коротко
-> - Выпусков: **{len(data)}**. Пост выпуска набирает в среднем **{n(sum(x['p']['views'] for x in data) / len(data))}** просмотров и **{n(sum(x['p']['react'] for x in data) / len(data))}** реакций.
-> - С сайтом: в среднем **{n(sum(x['c']['readers'] for x in site) / max(1, len(site)))}** читателей приходят по ссылке выпуска, это **{n(sum(100 * x['c']['readers'] / x['p']['views'] for x in site) / max(1, len(site)))}%** от просмотров поста.
-> - Отдельные страницы пересказов /r/: **{n(sum(v for _, v, _ in r_pages))}** просмотров за всё время, из них читателей — {n(sum(r for _, _, r in r_pages))}.
-
-## По выпускам
-| № | Пост | Тема | Вышел | Просмотры | Реакции | Реакций на 100 | Читатели на сайте | Визиты из Лимасола | Пост → сайт | Минут на визит | Пересказы / разделы / первоисточники | Просмотры страницы выпуска (читатели) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| № | Вышел | Тема | Пост | Материалов | Просм. за неделю | Просм. сейчас | Реакции | На 100 | Читатели сайта | Пост → сайт | Мин на сайте | Ссылок в посте | Пост перед ним |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 {table}
 
-«Пересказы / разделы / первоисточники» — сколько раз читатели открыли пересказ, развернули раздел и ушли по ссылке к статье.
+{chart("Просмотры поста за первую неделю", wk, [week(x) for x in wk], "просмотры")}
 
-```dataviewjs
-await dv.view("Шаблоны/scripts/график", `
-xychart-beta
-  title "Просмотры поста выпуска"
-  x-axis [{labels}]
-  y-axis "просмотры"
-  bar [{views}]
-`)
-```
+{chart("Пост → сайт, % от просмотров", site, [100 * x["c"]["readers"] / x["p"]["views"] for x in site], "%")}
 
-```dataviewjs
-await dv.view("Шаблоны/scripts/график", `
-xychart-beta
-  title "Реакций на 100 просмотров"
-  x-axis [{labels}]
-  y-axis "реакции"
-  bar [{per100}]
-`)
-```
+**Что читали** (открыли пересказ / перешли к статье):
+{chr(10).join(read)}
 
-```dataviewjs
-await dv.view("Шаблоны/scripts/график", `
-xychart-beta
-  title "Читатели на сайте по метке выпуска"
-  x-axis [{s_labels}]
-  y-axis "визиты"
-  bar [{s_read}]
-`)
-```
+Отдельные посты: {other_line}. Страницы пересказов /r/: {n(r_pv)} просмотров, читателей {n(r_read)}.
 
-```dataviewjs
-await dv.view("Шаблоны/scripts/график", `
-xychart-beta
-  title "Пост → сайт, % от просмотров"
-  x-axis [{s_labels}]
-  y-axis "%"
-  bar [{s_conv}]
-`)
-```
-
-## Как набирают просмотры
-{growth}
-
-## Соседи и формат поста
-| Выпуск | Пост перед ним | О чём | Через сколько после него | Знаков в посте | Ссылок в посте |
-|---|---|---|---|---|---|
-{neigh}
-
-## Самые читаемые материалы
-Только читатели (без Лимасола и роботов), за всё время, с любой метки.
-
-{chr(10).join(tops)}
-
-## Отдельные посты по материалам выпусков
-| Метка | Визиты | Читатели | Минут на визит | Пересказы / разделы |
-|---|---|---|---|---|
-{other_rows}
-
-## Страницы пересказов /r/
-| Страница | Просмотры | Из них читатели |
-|---|---|---|
-{r_rows}
+> [!info]- Как считается
+> Пост — публичная страница Telegram, время по Кипру. «За неделю» — срез на 6–9-й день после выхода (… — неделя ещё не прошла).
+> Сайт — Яндекс Метрика с вечера 27.11: у № 1 и первых часов № 2 данных нет. «Читатели» — визиты по метке issue-N без Лимасола (это вы) и роботов (Ашберн).
+> Материалов — материалы + статьи журналов. Пересчёт: `python3 -I tools/issue_stats.py` в ~/projects/chtotonapsy.
 
 {tail}""")
     print(f"Выпусков: {len(data)} → {NOTE}")
