@@ -14,7 +14,11 @@ if [ -f "$cover" ]; then
     -H "Content-Type: image/jpeg" --data-binary @"$cover"
   echo
 fi
-curl -sS -m 60 -X POST "$site/api/draft" \
+answer=$(curl -sS -m 60 -X POST "$site/api/draft" \
   -H "Authorization: Bearer $key" -H "Content-Type: application/json" \
-  --data-binary @"$file"
-echo
+  --data-binary @"$file")
+echo "$answer"
+case "$answer" in *'"ok":true'*) ;; *) exit 1 ;; esac
+# Сторож на GitHub дождётся кнопки «Опубликовать» и сразу соберёт сайт.
+gh workflow run watch-publish.yml --repo konyaginaan/chtotonapsy --ref main -f id="$id" \
+  || { echo "ВНИМАНИЕ: сторож не запустился, после публикации выполните: gh workflow run pages.yml" >&2; exit 1; }
