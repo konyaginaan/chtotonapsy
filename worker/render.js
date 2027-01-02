@@ -11,6 +11,11 @@ export const SECTIONS = {
 };
 const ORDER = ["science", "neuro", "journals", "community", "ru", "media", "culture"];
 
+// Дополнительный выпуск (подборка вне недельной сетки): id = <дата>-<тема>, например 2027-01-02-nichego-ne-delat.
+// Номера у него нет, и недельную нумерацию он не сдвигает.
+export const ISSUE_ID = "\\d{4}-\\d{2}-\\d{2}(?:-[a-z][a-z0-9-]{0,39})?";
+export const isExtra = (id) => String(id).length > 10;
+
 const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа",
   "сентября", "октября", "ноября", "декабря"];
 
@@ -33,6 +38,7 @@ function parts(iso) {
 }
 export function period(from, to) {
   const a = parts(from), b = parts(to);
+  if (from === to) return `${b.d} ${MONTHS[b.m - 1]} ${b.y}`;
   if (a.y !== b.y) return `${a.d} ${MONTHS[a.m - 1]} ${a.y} – ${b.d} ${MONTHS[b.m - 1]} ${b.y}`;
   if (a.m !== b.m) return `${a.d} ${MONTHS[a.m - 1]} – ${b.d} ${MONTHS[b.m - 1]} ${b.y}`;
   return `${a.d}–${b.d} ${MONTHS[b.m - 1]} ${b.y}`;
@@ -48,12 +54,32 @@ const plural = (n, one, few, many) => {
   return n + " " + (a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many);
 };
 const countItems = (issue) => issue.sections.reduce((n, s) => n + s.items.length, 0);
-const sorted = (sections) =>
-  ORDER.map((k) => sections.find((s) => s.key === k)).filter((s) => s && s.items.length);
-// [{it, key, uid}] в порядке показа; uid = <выпуск>-<номер> — по нему открывается пересказ (#r-uid).
+// Разделы в порядке показа: {key, items, title, short, anchor}. У недельного выпуска порядок и названия
+// постоянные. У дополнительного — порядок из JSON и свои названия (title); ключ даёт цвет, эмблему и фильтр
+// на главной, поэтому один ключ может повторяться: якоря тогда science, science-2…
+const sorted = (issue) => {
+  if (!isExtra(issue.id))
+    return ORDER.map((k) => issue.sections.find((s) => s.key === k)).filter((s) => s && s.items.length)
+      .map((s) => ({ key: s.key, items: s.items, title: SECTIONS[s.key].title, short: SECTIONS[s.key].short, anchor: s.key }));
+  const seen = {};
+  return issue.sections.filter((s) => s.items.length).map((s) => {
+    const k = (seen[s.key] = (seen[s.key] || 0) + 1);
+    return { key: s.key, items: s.items, title: s.title || SECTIONS[s.key].title, short: s.title || SECTIONS[s.key].short,
+      anchor: k > 1 ? `${s.key}-${k}` : s.key };
+  });
+};
+// Номера недельных выпусков: порядковые, дополнительные пропускаем (number = null). Список — свежие сверху.
+const numbered = (issues) => {
+  let n = issues.filter((is) => !isExtra(is.id)).length;
+  return issues.map((is) => (isExtra(is.id) ? null : n--));
+};
+const label = (is) => (isExtra(is.id) ? "Дополнительный выпуск" : `Выпуск № ${is.number}`);
+const captioned = (is) => (isExtra(is.id) ? `${is.title}` : `№ ${is.number}. ${is.title}`);
+const capDate = (is) => `${isExtra(is.id) ? "дополнительный выпуск · " : ""}${period(is.period_from, is.period_to)}`;
+// [{it, key, uid, section}] в порядке показа; uid = <выпуск>-<номер> — по нему открывается пересказ (#r-uid).
 const flat = (issue) => {
   let n = 0;
-  return sorted(issue.sections).flatMap((s) => s.items.map((it) => ({ it, key: s.key, uid: `${issue.id}-${++n}` })));
+  return sorted(issue).flatMap((s) => s.items.map((it) => ({ it, key: s.key, section: s.title, uid: `${issue.id}-${++n}` })));
 };
 
 // Отдельные страницы пересказов (/r/<выпуск>-<название транслитом>/) — для поисковиков.
@@ -533,9 +559,9 @@ function questions(post) {
 
 // Меню на весь экран: выпуски (с картинкой справа), все материалы, канал.
 function menuHtml(menu, ch) {
-  const n = menu.length;
+  const nums = numbered(menu);
   const items = [
-    ...menu.slice(0, 6).map((is, i) => ({ href: issueHref(is.id), t: tx(is.title), s: `№ ${n - i}`, img: issueArt(is), cap: esc(is.title) })),
+    ...menu.slice(0, 6).map((is, i) => ({ href: issueHref(is.id), t: tx(is.title), s: nums[i] ? `№ ${nums[i]}` : "доп. выпуск", img: issueArt(is), cap: esc(is.title) })),
     { href: `${B}/#all`, t: "Все материалы", s: "поиск", img: `${B}/assets/hero-900.webp`, cap: "Все материалы с пересказами" },
     { href: `https://t.me/${esc(ch)}`, t: "Канал в Telegram", s: "↗", img: `${B}/assets/hero-900.webp`, cap: "Каждую пятницу в канале" },
   ];
@@ -595,25 +621,26 @@ ${it.summary ? `<p class="sum">${esc(it.summary)}</p>` : ""}
 ${Array.isArray(it.articles) && it.articles.length ? `<ul class="arts">${it.articles.map((a) =>
   `<li><a href="${safeUrl(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>${a.authors ? ` · ${esc(a.authors)}` : ""}${a.original ? `<span class="o">${esc(a.original)}</span>` : ""}</li>`).join("")}</ul>` : ""}
 ${it.retelling ? `<button class="rt" data-r="${esc(uid)}">${BOOK}Пересказ по-русски</button>${retellingHtml(it, key, uid, meta)}` : ""}
-${showFrom ? `<a class="from" href="${issueHref(issue.id)}">из выпуска № ${issue.number} · ${esc(period(issue.period_from, issue.period_to))}</a>` : ""}
+${showFrom ? `<a class="from" href="${issueHref(issue.id)}">${isExtra(issue.id) ? "из дополнительного выпуска" : `из выпуска № ${issue.number}`} · ${esc(period(issue.period_from, issue.period_to))}</a>` : ""}
 </article>`;
 }
 
 export function renderIndex(issues, env) {
   B = env.BASE || "";
-  issues.forEach((is, i) => { is.number = issues.length - i; retellingPages(is); });
+  const nums = numbered(issues);
+  issues.forEach((is, i) => { is.number = nums[i]; retellingPages(is); });
   const last = issues[0];
   const total = issues.reduce((n, is) => n + countItems(is), 0);
 
   const feat = last ? `<section class="wrap"><div class="feat">
 ${last.theme && last.theme.art
-  ? `<a class="cv art" href="${issueHref(last.id)}"><img src="${B}/assets/issues/${esc(last.id)}.webp" alt="Иллюстрация выпуска № ${last.number}" onerror="this.parentNode.style.display='none'"></a>`
-  : `<a class="cv" href="${issueHref(last.id)}"><img src="${B}/cover/${esc(last.id)}.jpg" alt="Обложка выпуска № ${last.number}" onerror="this.parentNode.style.display='none'"></a>`}
-<div class="tx"><div class="over">Свежий выпуск · № ${last.number} · ${esc(period(last.period_from, last.period_to))}</div>
+  ? `<a class="cv art" href="${issueHref(last.id)}"><img src="${B}/assets/issues/${esc(last.id)}.webp" alt="${isExtra(last.id) ? "Иллюстрация дополнительного выпуска" : `Иллюстрация выпуска № ${last.number}`}" onerror="this.parentNode.style.display='none'"></a>`
+  : `<a class="cv" href="${issueHref(last.id)}"><img src="${B}/cover/${esc(last.id)}.jpg" alt="${isExtra(last.id) ? "Обложка дополнительного выпуска" : `Обложка выпуска № ${last.number}`}" onerror="this.parentNode.style.display='none'"></a>`}
+<div class="tx"><div class="over">${isExtra(last.id) ? "Дополнительный выпуск" : `Свежий выпуск · № ${last.number}`} · ${esc(period(last.period_from, last.period_to))}</div>
 <h2><a href="${issueHref(last.id)}">${tx(last.title)}</a></h2>
 <p class="lead">${tx(last.lead)}</p>
-<div class="chips">${sorted(last.sections).map((s) =>
-  `<a class="chip" style="--c:var(--${s.key})" href="${issueHref(last.id)}#${s.key}"><img class="em" src="${em(s.key)}" alt="">${esc(SECTIONS[s.key].short)} · ${s.items.length}</a>`).join("")}</div>
+<div class="chips">${sorted(last).map((s) =>
+  `<a class="chip" style="--c:var(--${s.key})" href="${issueHref(last.id)}#${s.anchor}"><img class="em" src="${em(s.key)}" alt="">${esc(s.short)} · ${s.items.length}</a>`).join("")}</div>
 <a class="btn" href="${issueHref(last.id)}">Читать выпуск${ARW("→")}</a></div>
 </div></section>` : `<section class="wrap"><div class="feat"><div class="tx"><div class="over">Скоро</div>
 <h2>Первый выпуск готовится</h2><p class="lead">Каждую пятницу здесь будет появляться обзор недели: новые исследования, статьи журналов, подкасты, новости сообщества и культура.</p></div></div></section>`;
@@ -623,10 +650,10 @@ ${last.theme && last.theme.art
   const fan = k ? `<section class="wrap arch" id="issues"><div class="h-sec"><h2>Прошлые выпуски</h2><span class="over muted">всего ${plural(issues.length, "выпуск", "выпуска", "выпусков")}</span></div>
 <div class="fan" style="--sp:${k > 1 ? `min(320px, calc((88vw - var(--w)) / ${k - 1}))` : "0px"}">${fanIs.map((is, i) => {
     const o = (k - 1) / 2 - i;
-    return `<a class="card" href="${issueHref(is.id)}" style="--o:${o};--z:${k - i}" data-t="№ ${is.number}. ${esc(is.title)}" data-d="${esc(period(is.period_from, is.period_to))}"><img src="${B}/cover/${esc(is.id)}.jpg" alt="Обложка выпуска № ${is.number}. ${esc(is.title)}" loading="lazy"></a>`;
+    return `<a class="card" href="${issueHref(is.id)}" style="--o:${o};--z:${k - i}" data-t="${esc(captioned(is))}" data-d="${esc(capDate(is))}"><img src="${B}/cover/${esc(is.id)}.jpg" alt="${isExtra(is.id) ? "Обложка дополнительного выпуска." : `Обложка выпуска № ${is.number}.`} ${esc(is.title)}" loading="lazy"></a>`;
   }).join("")}</div>
-<p class="fan-cap" aria-hidden="true">№ ${f0.number}. ${tx(f0.title)}<span>${esc(period(f0.period_from, f0.period_to))}</span></p>
-${issues.length > 6 ? `<p class="older">Ранее: ${issues.slice(6).map((is) => `<a href="${issueHref(is.id)}">№ ${is.number}. ${tx(is.title)}</a>`).join(" · ")}</p>` : ""}
+<p class="fan-cap" aria-hidden="true">${isExtra(f0.id) ? "" : `№ ${f0.number}. `}${tx(f0.title)}<span>${esc(capDate(f0))}</span></p>
+${issues.length > 6 ? `<p class="older">Ранее: ${issues.slice(6).map((is) => `<a href="${issueHref(is.id)}">${isExtra(is.id) ? "" : `№ ${is.number}. `}${tx(is.title)}</a>`).join(" · ")}</p>` : ""}
 <script>
 (function(){
   var cap=document.querySelector('.fan-cap'), def=cap.innerHTML;
@@ -719,7 +746,7 @@ function themeStyle(issue) {
 
 export function renderIssue(issue, { prev, next }, env) {
   B = env.BASE || "";
-  const secs = sorted(issue.sections);
+  const secs = sorted(issue);
   const n = countItems(issue);
   const uids = new Map(flat(issue).map((x) => [x.it, x.uid]));
   if (issue.status === "published") retellingPages(issue);
@@ -729,18 +756,18 @@ ${issue.status === "draft" ? `<div class="draft">Черновик — ещё н�
 <section class="ihero"><div class="wrap">
 <header class="ihead">
 <a class="back" href="${B}/">← Все выпуски и материалы</a>
-<div class="over">Выпуск № ${issue.number} · ${esc(period(issue.period_from, issue.period_to))}</div>
+<div class="over">${label(issue)} · ${esc(period(issue.period_from, issue.period_to))}</div>
 <h1>${tx(issue.title)}</h1>
 ${issue.lead ? `<p class="lead">${tx(issue.lead)}</p>` : ""}
 ${qs.length ? `<p class="ask"><span class="ask-k">Вопросы выпуска</span><span class="typed" data-q="${esc(JSON.stringify(qs))}">${esc(qs[0])}</span></p>` : ""}
 <nav class="toc">${secs.map((s) =>
-  `<a class="chip" style="--c:var(--${s.key})" href="#${s.key}"><img class="em" src="${em(s.key)}" alt="">${esc(SECTIONS[s.key].title)} · ${s.items.length}</a>`).join("")}</nav>
+  `<a class="chip" style="--c:var(--${s.key})" href="#${s.anchor}"><img class="em" src="${em(s.key)}" alt="">${esc(s.title)} · ${s.items.length}</a>`).join("")}</nav>
 <button class="allsw" type="button">Развернуть все разделы</button>
 </header></div>${WAVES}</section>
 <div class="wrap">
 <div class="body">
-${secs.map((s, i) => `<details class="sec" id="${s.key}" style="--c:var(--${s.key})"${i === 0 ? " open" : ""}>
-<summary><div class="sec-h"><img src="${em(s.key)}" alt="" loading="lazy"><h2>${esc(SECTIONS[s.key].title)}</h2><span class="rule"></span><span class="cnt">${s.items.length}</span><span class="tog" aria-hidden="true">+</span></div>
+${secs.map((s, i) => `<details class="sec" id="${s.anchor}" style="--c:var(--${s.key})"${i === 0 || isExtra(issue.id) ? " open" : ""}>
+<summary><div class="sec-h"><img src="${em(s.key)}" alt="" loading="lazy"><h2>${esc(s.title)}</h2><span class="rule"></span><span class="cnt">${s.items.length}</span><span class="tog" aria-hidden="true">+</span></div>
 <div class="peek">${esc(s.items.slice(0, 3).map((it) => it.title).join(" · "))}${s.items.length > 3 ? " …" : ""}</div></summary>
 ${s.items.map((it) => itemHtml(it, s.key, issue, uids.get(it), false)).join("")}
 </details>`).join("")}
@@ -779,7 +806,7 @@ ${next ? `<a class="r" href="${issueHref(next.id)}"><div class="over">Следу
     description: issue.lead || `${plural(n, "материал", "материала", "материалов")} за ${period(issue.period_from, issue.period_to)}`,
     body, env, path: `/issue/${issue.id}/`, image: issue.cover, onHero: true, noindex: issue.status !== "published", menu: issue.menu || [],
     ld: {
-      "@context": "https://schema.org", "@type": "PublicationIssue", issueNumber: issue.number,
+      "@context": "https://schema.org", "@type": "PublicationIssue", issueNumber: issue.number || undefined,
       name: issue.title, description: issue.lead, inLanguage: "ru",
       datePublished: (issue.published_at || issue.created_at || "").slice(0, 10) || undefined,
       url: env.PUBLIC_URL + `/issue/${issue.id}/`, image: issue.cover || undefined,
@@ -795,6 +822,7 @@ ${next ? `<a class="r" href="${issueHref(next.id)}"><div class="over">Следу
 // <title> выпуска для поисковиков: тема и период словами, номер и образный заголовок — на самой странице.
 function issueSeoTitle(issue) {
   const topic = String(issue.title || "").replace(/[.!?…]+$/, "");
+  if (isExtra(issue.id)) return `${topic}: подборка статей по психоанализу с пересказами | Психоанализ за неделю`;
   return `${topic}: исследования и новости психоанализа за ${period(issue.period_from, issue.period_to)} | Психоанализ за неделю`;
 }
 
@@ -819,7 +847,7 @@ function snippet(text, max = 160) {
 // Страница пересказа: шапка в облике выпуска, текст, первоисточник, подписка, соседние пересказы.
 export function renderRetelling(issue, page, env) {
   B = env.BASE || "";
-  const { it, key, slug } = page;
+  const { it, key, slug, section } = page;
   const all = retellingPages(issue);
   const ch = env.CHANNEL.replace(/^@/, "");
   const path = `/r/${slug}/`;
@@ -832,8 +860,8 @@ export function renderRetelling(issue, page, env) {
   const body = `${themeStyle(issue)}
 <section class="ihero rhero"><div class="wrap">
 <header class="ihead rhead">
-<a class="back" href="${issueHref(issue.id)}">← Выпуск № ${issue.number} · ${esc(per)}</a>
-<div class="over">Пересказ по-русски · ${esc(SECTIONS[key].title)}</div>
+<a class="back" href="${issueHref(issue.id)}">← ${label(issue)} · ${esc(per)}</a>
+<div class="over">Пересказ по-русски · ${esc(section)}</div>
 <h1>${tx(it.title)}</h1>
 ${by ? `<p class="lead">${by}</p>` : ""}
 </header></div>${WAVES}</section>
@@ -845,7 +873,7 @@ ${by ? `<p class="lead">${by}</p>` : ""}
 <div class="over">Каждую пятницу · @${esc(ch)}</div>
 <p>Такие пересказы исследований, журналов и новостей психоанализа выходят в канале каждую неделю.</p>
 <div class="cta"><a class="btn" href="https://t.me/${esc(ch)}?utm_source=site&amp;utm_campaign=retelling">Подписаться на канал${ARW("↗")}</a>
-<a class="btn line" href="${issueHref(issue.id)}">Весь выпуск № ${issue.number}${ARW("→")}</a></div>
+<a class="btn line" href="${issueHref(issue.id)}">Весь выпуск${isExtra(issue.id) ? "" : ` № ${issue.number}`}${ARW("→")}</a></div>
 </aside>
 ${others.length ? `<section class="more-r"><h2>Ещё пересказы из выпуска</h2><ul>${others.map((x) =>
   `<li style="--c:var(--${x.key})"><a href="${rHref(x.slug)}"><span class="kind"><span class="dot"></span>${esc(x.it.kind || SECTIONS[x.key].short)}</span>${tx(x.it.title)}</a></li>`).join("")}</ul></section>` : ""}
@@ -858,10 +886,10 @@ ${others.length ? `<section class="more-r"><h2>Ещё пересказы из в
       "@context": "https://schema.org", "@type": "Article", headline: String(it.title).slice(0, 110),
       description: snippet(it.retelling), inLanguage: "ru", datePublished: date, dateModified: date,
       url: env.PUBLIC_URL + path, mainEntityOfPage: env.PUBLIC_URL + path, image: issue.cover || undefined,
-      articleSection: SECTIONS[key].title, wordCount: words(it.retelling),
+      articleSection: section, wordCount: words(it.retelling),
       author: { "@type": "Organization", name: "Что-то на психоаналитическом", url: `https://t.me/${ch}` },
       publisher: { "@type": "Organization", name: "Что-то на психоаналитическом", url: `https://t.me/${ch}` },
-      isPartOf: { "@type": "PublicationIssue", issueNumber: issue.number, name: issue.title, url: env.PUBLIC_URL + `/issue/${issue.id}/` },
+      isPartOf: { "@type": "PublicationIssue", issueNumber: issue.number || undefined, name: issue.title, url: env.PUBLIC_URL + `/issue/${issue.id}/` },
       isBasedOn: src || it.original ? { "@type": ["science", "neuro", "journals"].includes(key) ? "ScholarlyArticle" : "CreativeWork",
         name: it.original || it.title, url: src, author: it.authors || undefined, publisher: it.source || undefined } : undefined,
     },

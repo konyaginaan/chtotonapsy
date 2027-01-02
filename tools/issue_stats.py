@@ -88,11 +88,16 @@ def issues():
                        capture_output=True, text=True, cwd=ROOT)
     rows = json.loads(r.stdout[r.stdout.index("["):])[0]["results"]
     out = []
-    for k, row in enumerate(rows, 1):
+    k = 0
+    for row in rows:
+        # Дополнительный выпуск (id длиннее даты) номера не имеет и недельную нумерацию не сдвигает.
+        extra = len(row["id"]) > 10
+        k += not extra
         f = ROOT / "issues" / f"{row['id']}.json"
         d = json.loads(f.read_text()) if f.exists() else {}
         items = [i for sec in d.get("sections", []) for i in sec["items"]]
-        out.append(dict(num=k, id=row["id"], msg=row["channel_msg_id"], title=d.get("title", ""),
+        out.append(dict(num=row["id"] if extra else k, extra=extra, tag="доп." if extra else f"№ {k}",
+                        camp=f"dop-{row['id'][11:]}" if extra else f"issue-{k}", id=row["id"], msg=row["channel_msg_id"], title=d.get("title", ""),
                         post_text=d.get("post", ""), items=sum(1 for i in items if not i.get("articles")),
                         articles=sum(len(i.get("articles") or []) for i in items)))
     return out
@@ -165,10 +170,10 @@ def main():
     for it in iss:
         p = post(it["msg"])
         pr = before(p)
-        c = camp(f"issue-{it['num']}")
+        c = camp(it["camp"])
         path = f"/chtotonapsy/issue/{it['id']}/"
         opened = sorted(((names.get(k[1], k[1]), v) for k, v in readers_par.items()
-                         if k[0] == "uid" and k[1].startswith(it["id"] + "-")), key=lambda x: -x[1])
+                         if k[0] == "uid" and re.fullmatch(re.escape(it["id"]) + r"-\d+", k[1])), key=lambda x: -x[1])
         src = sorted(((url_title[k[1]][1], v) for k, v in readers_par.items()
                       if k[0] == "url" and k[1] in url_title and url_title[k[1]][0] == it["id"]), key=lambda x: -x[1])
         plain = re.sub(r"<[^>]+>", "", it["post_text"])
@@ -188,7 +193,8 @@ def main():
                         n(x["c"]["readers"]) if x["c"] else "", n(x["page_r"])])
 
     # Остальные метки — отдельные посты; страницы пересказов /r/.
-    other = [(c, camp(c)) for c in tot if c not in ("—", None) and not re.fullmatch(r"issue-\d+", c)]
+    other = [(c, camp(c)) for c in tot if c not in ("—", None) and not re.fullmatch(r"issue-\d+", c)
+             and c not in {x["camp"] for x in data}]
     r_pv = sum(v for k, v in pv.items() if "/r/" in k)
     r_read = sum(v - pv_own[k] for k, v in pv.items() if "/r/" in k)
 
@@ -206,14 +212,14 @@ def main():
                 if 6 <= (datetime.date.fromisoformat(d) - pub).days <= 9]
         return min(best)[1] if best else None
 
-    msg2num = {x["msg"]: x["num"] for x in data}
+    msg2num = {x["msg"]: x["tag"] for x in data}
     DOW = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
 
     def prev_cell(x):
         q = x["prev"]
         if not q or not x["p"]["dt"]:
             return "—"
-        what = f"альбом из {q['parts']}" if q.get("parts", 1) > 1 else f"выпуск № {msg2num[q['id']]}" if q["id"] in msg2num else (" ".join(q["text"].split())[:25].replace("|", "/") + "…" if q["text"] else "без текста")
+        what = f"альбом из {q['parts']}" if q.get("parts", 1) > 1 else f"выпуск {msg2num[q['id']]}" if q["id"] in msg2num else (" ".join(q["text"].split())[:25].replace("|", "/") + "…" if q["text"] else "без текста")
         return f"[{q['id']}](https://t.me/chtotonapsy/{q['id']}) {what}, за {n((x['p']['dt'] - q['dt']).total_seconds() / 3600)} ч"
 
     def when(x):
@@ -226,14 +232,16 @@ def main():
 
     def row(x):
         p, w = x["p"], week(x)
-        return (f"| {x['num']} | [{x['title']}](https://konyaginaan.github.io/chtotonapsy/issue/{x['id']}/) | "
+        return (f"| {'доп.' if x['extra'] else x['num']} | [{x['title']}](https://konyaginaan.github.io/chtotonapsy/issue/{x['id']}/) | "
                 f"{when(x)} | **{w if w is not None else '…'}** | {p['react']} | {site_cell(x)} | "
                 f"[{x['msg']}](https://t.me/chtotonapsy/{x['msg']}) |")
 
     table = "\n".join(row(x) for x in reversed(data))
-    wk = [x for x in data if week(x) is not None]
-    site = [x for x in data if x["c"] and x["p"]["views"]]
-    last = data[-1]
+    # Средние, графики и сводка — только по недельным выпускам; дополнительные есть в таблице и карточках.
+    weekly = [x for x in data if not x["extra"]]
+    wk = [x for x in weekly if week(x) is not None]
+    site = [x for x in weekly if x["c"] and x["p"]["views"]]
+    last = weekly[-1]
 
     def chart(title, xs, vals, y):
         return f"""```dataviewjs
@@ -259,7 +267,7 @@ xychart-beta
         site_txt = (f"{n(c['readers'])} читателей, {n(100 * c['readers'] / max(1, p['views']))}% от просмотров, "
                 f"{n(c['minutes'])} мин на визит; пересказов открыли {n(c['goals'][0])}, к статьям ушли {n(c['goals'][2])}"
                 if c else "нет данных (Метрика с 27.11)" if x["num"] == 1 else "пока никто")
-        cards.append(f"""> [!note]- № {x['num']} · {x['title']}
+        cards.append(f"""> [!note]- {x['tag']} · {x['title']}
 > **Пост** [{x['msg']}](https://t.me/chtotonapsy/{x['msg']}) · {when(x)} · сейчас просмотров {p['views']}, реакций {p['react']} ({n(100 * p['react'] / max(1, p['views']))} на 100)
 > **Сайт** {site_txt}
 > **Пост перед ним** {prev_cell(x)} · ссылок в посте {x['links']} · материалов {x['items']}, статей {x['articles']}
@@ -315,14 +323,14 @@ cssclasses: [klodik]
 
 > [!info]- Как считается
 > Пост — публичная страница Telegram, время по Кипру. «За неделю» — срез на 6–9-й день после выхода (… — неделя ещё не прошла).
-> Сайт — Яндекс Метрика с вечера 27.11: у № 1 и первых часов № 2 данных нет. «Читатели» — визиты по метке issue-N без Лимасола (это вы) и роботов (Ашберн).
+> Сайт — Яндекс Метрика с вечера 27.11: у № 1 и первых часов № 2 данных нет. «Читатели» — визиты по метке issue-N (у дополнительных dop-<тема>) без Лимасола (это вы) и роботов (Ашберн).
 > Материалов — материалы + статьи журналов. Пересчёт: `python3 -I tools/issue_stats.py` в ~/projects/chtotonapsy.
 
 {tail}""")
     print(f"Выпусков: {len(data)} → {NOTE}")
     for x in data:
         c = x["c"]
-        print(f"№{x['num']} пост {x['msg']}: {x['p']['views']} просм., {x['p']['react']} реакц.; "
+        print(f"{x['tag']} {x['id']} пост {x['msg']}: {x['p']['views']} просм., {x['p']['react']} реакц.; "
               f"читателей {n(c['readers']) if c else '—'}")
 
 

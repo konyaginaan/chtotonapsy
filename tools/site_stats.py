@@ -60,12 +60,13 @@ def titles():
     for f in sorted((ROOT / "issues").glob("*.json")):
         d = json.loads(f.read_text())
         n = 0
-        for key in order:
-            for s in d["sections"]:
-                if s["key"] == key:
-                    for it in s["items"]:
-                        n += 1
-                        out[f"{d['id']}-{n}"] = it["title"]
+        secs = d["sections"]
+        if len(d["id"]) == 10:  # у дополнительного выпуска порядок разделов — как в JSON
+            secs = sorted((s for s in secs if s["key"] in order), key=lambda s: order.index(s["key"]))
+        for s in secs:
+            for it in s["items"]:
+                n += 1
+                out[f"{d['id']}-{n}"] = it["title"]
     return out
 
 

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       id:
-        description: "Выпуск, ГГГГ-ММ-ДД"
+        description: "Выпуск, ГГГГ-ММ-ДД или ГГГГ-ММ-ДД-тема (дополнительный)"
         required: true
       round:
         description: "Номер дежурства"
@@ -17,8 +17,9 @@ on:
 permissions:
   actions: write
 
+# У каждого выпуска свой сторож: черновики двух выпусков могут ждать кнопки одновременно.
 concurrency:
-  group: watch-publish
+  group: watch-publish-${{ inputs.id }}
   cancel-in-progress: true
 
 jobs:
@@ -32,10 +33,10 @@ jobs:
       ROUND: ${{ inputs.round }}
     steps:
       - run: |
-          [[ "$ID" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && "$ROUND" =~ ^[1-4]$ ]] || { echo "плохие параметры"; exit 1; }
+          [[ "$ID" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(-[a-z][a-z0-9-]{0,39})?$ && "$ROUND" =~ ^[1-4]$ ]] || { echo "плохие параметры"; exit 1; }
           end=$((SECONDS + 330 * 60))
           while [ $SECONDS -lt $end ]; do
-            now=$(curl -sf -m 20 https://chtotonapsy.norevia.workers.dev/api/latest | jq -r '"\(.id) \(.status)"' || true)
+            now=$(curl -sf -m 20 https://chtotonapsy.norevia.workers.dev/api/status/$ID | jq -r '"\(.id) \(.status)"' || true)
             case "$now" in
               "$ID published")
                 echo "Опубликован, собираю сайт"

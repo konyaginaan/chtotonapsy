@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { period, esc, renderIssue } from "../worker/render.js";
+import { period, esc, renderIndex, renderIssue, renderRetelling, retellingPages } from "../worker/render.js";
 import { weekFriday } from "../worker/index.js";
 
 const env = { SITE_URL: "https://x.test", PUBLIC_URL: "https://p.test/chtotonapsy", BASE: "/chtotonapsy", CHANNEL: "@chtotonapsy" };
@@ -37,4 +37,32 @@ test("ссылки на Pages идут с префиксом, черновик �
   assert.ok(page.includes('href="/chtotonapsy/"'));
   assert.ok(page.includes('<meta name="robots" content="noindex">'));
   assert.ok(page.includes('<link rel="canonical" href="https://p.test/chtotonapsy/issue/2026-11-20/">'));
+});
+
+// ---------- Дополнительные выпуски ----------
+
+const week = (id, title) => ({ id, title, lead: "", status: "published", period_from: id, period_to: id, post: "",
+  sections: [{ key: "science", items: [{ title: `Статья ${id}`, url: "https://a.test", retelling: "слово ".repeat(130) }] }] });
+const extra = { ...week("2026-11-28-prazdniki", "Праздники"), sections: [
+  { key: "science", title: "Первая тема", items: [{ title: "Раз", url: "https://a.test", retelling: "слово ".repeat(130) }] },
+  { key: "culture", title: "Вторая тема", items: [{ title: "Два", url: "https://a.test" }] },
+  { key: "science", title: "Третья тема", items: [{ title: "Три", url: "https://a.test" }] },
+] };
+
+test("дополнительный выпуск не сдвигает номера недельных", () => {
+  const page = renderIndex([week("2026-12-04", "В"), extra, week("2026-11-27", "Б"), week("2026-11-20", "А")], env);
+  for (const s of ["Свежий выпуск · № 3", "№ 2. Б", "№ 1. А", "из выпуска № 2", "из дополнительного выпуска", "доп. выпуск"]) assert.ok(page.includes(s), s);
+  assert.ok(!page.includes("№ 4") && !page.includes("№ null") && !page.includes("№ undefined"));
+});
+
+test("дополнительный выпуск: без номера, свои разделы в порядке JSON, якоря не повторяются", () => {
+  const page = renderIssue({ ...extra, number: null }, {}, env);
+  assert.ok(page.includes("Дополнительный выпуск · 28 ноября 2026"));
+  assert.ok(!page.includes("№ null") && !page.includes("issueNumber"));
+  assert.ok(page.indexOf("<h2>Первая тема") < page.indexOf("<h2>Вторая тема") && page.indexOf("<h2>Вторая тема") < page.indexOf("<h2>Третья тема"));
+  assert.ok(page.includes('id="science"') && page.includes('id="science-2"'));
+  const [r] = retellingPages(extra);
+  assert.equal(r.slug, "2026-11-28-prazdniki-raz");
+  const rp = renderRetelling({ ...extra, number: null }, r, env);
+  assert.ok(rp.includes("Пересказ по-русски · Первая тема") && rp.includes("Весь выпуск<") && !rp.includes("№ null"));
 });

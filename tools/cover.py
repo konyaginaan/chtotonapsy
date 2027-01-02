@@ -2,6 +2,7 @@
 """Обложка выпуска для поста: issues/<id>.json → issues/<id>.jpg (1280×720 при плотности 1.5).
 
     python3 tools/cover.py issues/2026-11-20.json [номер]
+    python3 tools/cover.py issues/2027-01-02-nichego-ne-delat.json     (дополнительный выпуск, без номера)
 
 Номер выпуска передаётся вторым аргументом (по умолчанию берётся поле number из JSON или 1).
 Снимок делает headless Chrome, шрифты — Google Fonts, как в журнале.
@@ -19,6 +20,8 @@ SECTIONS = [("science", "Наука", "#8fd0cd"), ("neuro", "Мозг и пси�
 
 def period(a, b):
     (ya, ma, da), (yb, mb, db) = [map(int, x.split("-")) for x in (a, b)]
+    if a == b:
+        return f"{db} {MONTHS[mb-1]} {yb}"
     if ma != mb:
         return f"{da} {MONTHS[ma-1]} – {db} {MONTHS[mb-1]} {yb}"
     return f"{da}–{db} {MONTHS[mb-1]} {yb}"
@@ -46,6 +49,14 @@ def page(d, number):
     chips = "".join(
         f'<span class="chip"><i style="background:{c}"></i>{name} · {counts[k]}</span>'
         for k, name, c in SECTIONS if counts.get(k))
+    extra = len(d["id"]) > 10  # дополнительный выпуск: без номера, разделы со своими названиями
+    if extra:
+        look = {k: (name, c) for k, name, c in SECTIONS}
+        chips = "".join(
+            f'<span class="chip"><i style="background:{look[s["key"]][1]}"></i>{e(s.get("title") or look[s["key"]][0])} · {len(s["items"])}</span>'
+            for s in d["sections"] if s["items"])
+    kick = "Дополнительный выпуск" if extra else "Психоанализ за неделю"
+    no = "" if extra else f"<b>№ {number}</b>"
     title = re.sub(r"(^|\s)([А-Яа-яЁёA-Za-z]{1,2}) (?=\S)", "\\1\\2&nbsp;", e(d["title"]))
     theme = d.get("theme") or {}
     bg, shade = background(d["id"]), rgb(theme.get("shade"), "#10181a")
@@ -73,9 +84,9 @@ h1{{font:500 {size}px/1.0 "Cormorant Garamond",serif;margin-top:14px;letter-spac
 <div class="shade"></div><div class="frame"></div>
 <div class="in">
 <div class="over">Что-то на психоаналитическом</div>
-<div class="kick">Психоанализ за неделю</div>
+<div class="kick">{kick}</div>
 <h1>{title}</h1>
-<div class="foot"><div class="chips">{chips}</div><div class="no"><b>№ {number}</b>{e(period(d["period_from"], d["period_to"]))}</div></div>
+<div class="foot"><div class="chips">{chips}</div><div class="no">{no}{e(period(d["period_from"], d["period_to"]))}</div></div>
 </div></body></html>"""
 
 

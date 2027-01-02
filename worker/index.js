@@ -22,7 +22,7 @@
  *   GITHUB_TOKEN    — токен с доступом к репозиторию журнала, чтобы запустить пересборку.
  */
 
-import { renderIndex, renderIssue, renderNotFound, renderRetelling, retellingPages, SECTIONS } from "./render.js";
+import { renderIndex, renderIssue, renderNotFound, renderRetelling, retellingPages, SECTIONS, ISSUE_ID, isExtra } from "./render.js";
 
 const TZ = "Asia/Nicosia";
 
@@ -37,7 +37,13 @@ const html = (body, status = 200) =>
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" },
   });
 
-const isIssueId = (x) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
+const isDate = (x) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
+// Недельный выпуск — ГГГГ-ММ-ДД, дополнительный — ГГГГ-ММ-ДД-<тема> (без номера, см. isExtra в render.js).
+const isIssueId = (x) => typeof x === "string" && new RegExp(`^${ISSUE_ID}$`).test(x);
+const R_COVER = new RegExp(`^/(api/)?cover/(${ISSUE_ID})(\\.jpg)?$`);
+const R_ISSUE = new RegExp(`^/issue/(${ISSUE_ID})/?$`);
+const R_STATUS = new RegExp(`^/api/status/(${ISSUE_ID})$`);
+const R_BUTTON = new RegExp(`^(pub|rej):(${ISSUE_ID})$`);
 
 export default {
   async fetch(request, env) {
@@ -48,18 +54,20 @@ export default {
       if (p === "/api/draft" && request.method === "POST") return await postDraft(request, env);
       if (p === "/api/post" && request.method === "POST") return await postSingle(request, env);
       if (p === "/api/latest") return await latest(env);
+      const st = p.match(R_STATUS);
+      if (st) return await issueStatus(env, st[1]);
       if (p === "/api/update-published" && request.method === "POST") return await updatePublished(request, env);
       if (p === "/api/preview" && request.method === "POST") return await preview(request, env);
-      const c = p.match(/^\/(api\/)?cover\/(\d{4}-\d{2}-\d{2})(\.jpg)?$/);
+      const c = p.match(R_COVER);
       if (c && c[1] && request.method === "PUT") return await putCover(request, env, c[2]);
       if (c && !c[1]) return await getCover(env, c[2]);
       if (p === "/setup") return await setup(env, url);
       if (p === "/api/export") return json(await exportSite(env));
       if (p === "/") return html(renderIndex(await publishedIssues(env), onWorker(env)));
-      const m = p.match(/^\/issue\/(\d{4}-\d{2}-\d{2})\/?$/);
+      const m = p.match(R_ISSUE);
       if (m) return await issuePage(env, m[1]);
-      const rp = p.match(/^\/r\/((\d{4}-\d{2}-\d{2})-[a-z0-9-]+)\/?$/);
-      if (rp) return await retellingPage(env, rp[2], rp[1]);
+      const rp = p.match(/^\/r\/(\d{4}-\d{2}-\d{2}-[a-z0-9-]+)\/?$/);
+      if (rp) return await retellingPage(env, rp[1]);
       return html(renderNotFound(onWorker(env)), 404);
     } catch (e) {
       console.error("unhandled", e && (e.stack || e.message));
@@ -153,10 +161,11 @@ async function loadIssue(env, id) {
   if (!row || row.status === "rejected") return null;
   const issue = rowToIssue(row);
   // Номер выпуска — порядковый среди опубликованных; у черновика — следующий.
+  // Дополнительные выпуски (id длиннее даты) номера не имеют и в счёт не идут.
   const { n } = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM issues WHERE status = 'published' AND id < ?"
+    "SELECT COUNT(*) AS n FROM issues WHERE status = 'published' AND length(id) = 10 AND id < ?"
   ).bind(id).first();
-  issue.number = n + 1;
+  issue.number = isExtra(id) ? null : n + 1;
   const prev = await env.DB.prepare(
     "SELECT id, title FROM issues WHERE status = 'published' AND id < ? ORDER BY id DESC LIMIT 1"
   ).bind(id).first();
@@ -181,9 +190,18 @@ async function issuePage(env, id) {
 }
 
 // Страница пересказа на воркере (закрыта от индексации, как и весь воркер) — для предпросмотра.
-async function retellingPage(env, id, slug) {
-  const x = await loadIssue(env, id);
-  const page = x && x.issue.status === "published" && retellingPages(x.issue).find((r) => r.slug === slug);
+// Адрес — <id выпуска>-<название>; у дополнительного выпуска в id тоже есть слова, поэтому выпуск ищем по началу адреса.
+async function retellingPage(env, slug) {
+  const { results } = await env.DB.prepare(
+    "SELECT id FROM issues WHERE status = 'published' AND substr(?1, 1, length(id) + 1) = id || '-' ORDER BY length(id) DESC"
+  ).bind(slug).all();
+  let x, page, id;
+  for (const r of results) {
+    id = r.id;
+    x = await loadIssue(env, id);
+    page = x && retellingPages(x.issue).find((q) => q.slug === slug);
+    if (page) break;
+  }
   if (!page) return html(renderNotFound(onWorker(env)), 404);
   x.issue.cover = await coverUrl(env, id);
   return html(renderRetelling(x.issue, page, onWorker(env)));
@@ -235,11 +253,18 @@ async function rebuildPages(env) {
   if (!r.ok) console.error("github dispatch", r.status, await r.text());
 }
 
+// Последний недельный выпуск: по нему пятничная задача считает период. Дополнительные сюда не попадают.
 async function latest(env) {
   const row = await env.DB.prepare(
-    "SELECT id, period_from, period_to, status FROM issues WHERE status != 'rejected' ORDER BY id DESC LIMIT 1"
+    "SELECT id, period_from, period_to, status FROM issues WHERE status != 'rejected' AND length(id) = 10 ORDER BY id DESC LIMIT 1"
   ).first();
   return json(row || null);
+}
+
+// Состояние одного выпуска (draft | published | rejected) — для сторожа публикации watch-publish.yml.
+async function issueStatus(env, id) {
+  const row = await env.DB.prepare("SELECT id, status FROM issues WHERE id = ?").bind(id).first();
+  return json(row || { id, status: "none" });
 }
 
 // ---------- Черновик от задачи на маке ----------
@@ -252,9 +277,9 @@ function authorized(request, env) {
 // Проверяем форму выпуска, чтобы сломанный JSON не испортил журнал.
 function validate(d) {
   const errs = [];
-  if (!isIssueId(d.id)) errs.push("id: ГГГГ-ММ-ДД");
+  if (!isIssueId(d.id)) errs.push("id: ГГГГ-ММ-ДД или ГГГГ-ММ-ДД-тема (дополнительный выпуск)");
   if (!d.title || typeof d.title !== "string") errs.push("title");
-  if (!isIssueId(d.period_from) || !isIssueId(d.period_to)) errs.push("period_from/period_to");
+  if (!isDate(d.period_from) || !isDate(d.period_to)) errs.push("period_from/period_to");
   if (typeof d.post !== "string" || !d.post.trim()) errs.push("post");
   const plain = (d.post || "").replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot);/g, "x");
   if (plain.length > 4096) errs.push(`post: ${plain.length} знаков, лимит Telegram 4096`);
@@ -267,6 +292,8 @@ function validate(d) {
   else
     for (const s of d.sections) {
       if (!SECTIONS[s.key]) errs.push(`раздел ${s.key}: неизвестный`);
+      if (s.title != null && (!isExtra(d.id) || typeof s.title !== "string" || !s.title.trim() || s.title.length > 40))
+        errs.push(`раздел ${s.key}: своё название (title, до 40 знаков) бывает только у дополнительного выпуска`);
       for (const it of s.items || [])
         if (!it.title || !/^https?:\/\//.test(it.url || "")) errs.push(`материал «${it.title}»: нужны title и url`);
     }
@@ -349,7 +376,7 @@ async function webhook(request, env) {
   if (String(cq.from.id) !== String(env.OWNER_ID)) { await answer("Нет доступа"); return new Response("ok"); }
   const sp = /^(ppub|prej):([a-z0-9-]{1,40})$/.exec(cq.data || "");
   if (sp) return await singleCallback(env, cq, sp[1], sp[2], answer);
-  const m = /^(pub|rej):(\d{4}-\d{2}-\d{2})$/.exec(cq.data || "");
+  const m = R_BUTTON.exec(cq.data || "");
   if (!m) { await answer(""); return new Response("ok"); }
   const [, action, id] = m;
   const row = await env.DB.prepare("SELECT * FROM issues WHERE id = ?").bind(id).first();
